@@ -1,0 +1,10 @@
+# /etc/systemd/system/sellify-tareas.timer
+[Unit]
+Description=Sellify: tareas diarias a las 03:00 (hora de México)
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 America/Mexico_City
+Persistent=true
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,10 @@
+# /etc/systemd/system/sellify-respaldo.timer
+[Unit]
+Description=Sellify: respaldo diario a las 03:30 (hora de México)
+
+[Timer]
+OnCalendar=*-*-* 03:30:00 America/Mexico_City
+Persistent=true
+
+[Install]
+WantedBy=timers.target

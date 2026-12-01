@@ -1,0 +1,41 @@
+/* El panel usa colores neutros: es una herramienta, no la marca del negocio. */
+.panel {
+  --primario: #1f2937; --sobre-primario: #fff; --fondo: #f3f4f6; --texto: #111827;
+  max-width: 520px; margin: 0 auto; padding: 16px 16px 40px; min-height: 100dvh;
+}
+.panel-barra { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+.panel-barra h1 { font-size: 1.15rem; margin: 0; }
+.panel-barra small { display: block; color: var(--suave); font-weight: 400; font-size: 0.82rem; }
+.caja { background: #fff; border-radius: var(--radio); padding: 20px; box-shadow: 0 1px 2px rgb(0 0 0 / 0.06); margin-bottom: 14px; }
+.caja h2 { margin: 0 0 14px; font-size: 1.1rem; }
+.login { max-width: 400px; margin: 12vh auto 0; }
+.login h1 { text-align: center; margin: 0 0 6px; }
+.login .sub { text-align: center; color: var(--suave); margin: 0 0 22px; }
+
+.metricas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.metrica { background: #fff; border-radius: 14px; padding: 12px; text-align: center; }
+.metrica b { display: block; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+.metrica span { font-size: 0.78rem; color: var(--suave); }
+
+.boton-escanear { min-height: 120px; font-size: 1.3rem; flex-direction: column; gap: 6px; border-radius: var(--radio); }
+.boton-escanear .ico { font-size: 2.2rem; }
+.buscar { display: flex; gap: 8px; }
+.buscar input { flex: 1; padding: 12px 14px; border: 2px solid var(--linea); border-radius: 12px; font-size: 1rem; min-width: 0; }
+.buscar .boton { width: auto; min-height: 48px; }
+
+.escaner { position: fixed; inset: 0; background: #000; z-index: 10; display: flex; flex-direction: column; }
+.escaner video { flex: 1; width: 100%; object-fit: cover; min-height: 0; }
+.escaner-pie { padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); background: #000; color: #fff; text-align: center; }
+.escaner-pie p { margin: 0 0 12px; }
+
+.cliente-cabecera { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.cliente-cabecera h2 { margin: 0; font-size: 1.4rem; }
+.cliente-cabecera span { color: var(--suave); font-size: 0.9rem; }
+.barra-sellos { height: 14px; background: #e5e7eb; border-radius: 99px; overflow: hidden; margin: 16px 0 6px; }
+.barra-sellos div { height: 100%; background: #16a34a; border-radius: 99px; transition: width 0.4s; }
+.conteo { font-size: 1.05rem; margin: 0 0 18px; }
+.conteo b { font-size: 1.5rem; }
+.acciones { display: grid; gap: 10px; }
+.boton.sello { background: #16a34a; min-height: 72px; font-size: 1.35rem; }
+.boton.canje { background: #d97706; min-height: 64px; }
+.pin-temporal { font-size: 2.2rem; letter-spacing: 0.3em; text-align: center; font-weight: 800; margin: 8px 0; }

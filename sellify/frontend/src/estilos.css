@@ -1,0 +1,65 @@
+/* Base compartida. Los colores del negocio llegan como variables desde tema.ts. */
+:root {
+  --primario: #1f2937;
+  --sobre-primario: #ffffff;
+  --fondo: #f8f5f0;
+  --texto: #1c1917;
+  --suave: color-mix(in srgb, var(--texto) 62%, transparent);
+  --linea: color-mix(in srgb, var(--texto) 14%, transparent);
+  --superficie: color-mix(in srgb, #ffffff 82%, var(--fondo));
+  --error: #b42318;
+  --ok: #067647;
+  --radio: 18px;
+  font-family: ui-rounded, 'SF Pro Rounded', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color: var(--texto);
+  background: var(--fondo);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100dvh; }
+button, input { font: inherit; color: inherit; }
+a { color: inherit; }
+
+.cargando {
+  width: 36px; height: 36px; margin: 40vh auto 0;
+  border: 4px solid var(--linea); border-top-color: var(--primario);
+  border-radius: 50%; animation: girar 0.8s linear infinite;
+}
+@keyframes girar { to { transform: rotate(360deg); } }
+
+/* --- Formularios -------------------------------------------------------- */
+.campo { display: grid; gap: 6px; margin-bottom: 14px; }
+.campo > span { font-size: 0.9rem; font-weight: 600; }
+.campo input {
+  width: 100%; padding: 14px 16px; font-size: 1.1rem;
+  border: 2px solid var(--linea); border-radius: 14px; background: #fff; color: #111;
+  outline: none; transition: border-color 0.15s;
+}
+.campo input:focus { border-color: var(--primario); }
+.campo input.pin { letter-spacing: 0.6em; text-align: center; font-size: 1.6rem; font-variant-numeric: tabular-nums; }
+
+.boton {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  width: 100%; min-height: 54px; padding: 0 20px;
+  border: 0; border-radius: 14px; cursor: pointer;
+  background: var(--primario); color: var(--sobre-primario);
+  font-weight: 700; font-size: 1.05rem;
+  transition: transform 0.08s, opacity 0.15s;
+}
+.boton:active:not(:disabled) { transform: scale(0.98); }
+.boton:disabled { opacity: 0.45; cursor: not-allowed; }
+.boton.secundario { background: transparent; color: var(--texto); border: 2px solid var(--linea); }
+.boton.peligro { background: var(--error); color: #fff; }
+.enlace { background: none; border: 0; padding: 8px; cursor: pointer; color: var(--suave); text-decoration: underline; font-size: 0.92rem; }
+
+.aviso { padding: 12px 14px; border-radius: 12px; font-size: 0.95rem; margin: 0 0 14px; line-height: 1.4; }
+.aviso.error { background: color-mix(in srgb, var(--error) 10%, #fff); color: var(--error); }
+.aviso.ok { background: color-mix(in srgb, var(--ok) 10%, #fff); color: var(--ok); }
+.aviso.info { background: color-mix(in srgb, var(--primario) 10%, #fff); color: var(--texto); }
+
+.check { display: flex; gap: 10px; align-items: flex-start; font-size: 0.92rem; margin-bottom: 16px; line-height: 1.4; }
+.check input { width: 22px; height: 22px; margin: 0; accent-color: var(--primario); flex: none; }
+
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

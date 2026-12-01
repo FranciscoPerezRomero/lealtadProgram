@@ -1,0 +1,15 @@
+# /etc/systemd/system/sellify-tareas.service
+# Desactiva negocios vencidos (tras 7 días de gracia) y reinicia la demo.
+[Unit]
+Description=Sellify: tareas diarias
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=sellify
+Group=sellify
+WorkingDirectory=/srv/sellify/backend
+EnvironmentFile=/srv/sellify/backend/.env
+ExecStart=/srv/sellify/backend/.venv/bin/python -m app.cli tareas-diarias
+MemoryMax=150M
+CPUQuota=25%
