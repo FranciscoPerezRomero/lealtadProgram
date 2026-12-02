@@ -18,7 +18,7 @@ export default function Panel() {
   }, [])
 
   useEffect(() => {
-    document.title = 'Panel · Sellify'
+    document.title = 'Panel · Sellito'
     api<Usuario>('/auth/yo').then(alEntrar, () => setVista('login'))
   }, [alEntrar])
 

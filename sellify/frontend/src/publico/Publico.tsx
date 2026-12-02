@@ -136,7 +136,7 @@ export default function Publico() {
       )}
 
       <footer className="pub-pie">
-        <a href="/privacidad">Aviso de privacidad</a> · Sellify
+        <a href="/privacidad">Aviso de privacidad</a> · Sellito
       </footer>
     </main>
   )

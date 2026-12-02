@@ -2,9 +2,11 @@ import { useEffect } from 'react'
 import './landing.css'
 
 const base = import.meta.env.VITE_DOMINIO_BASE || 'sellos.plicdreft.com'
-const whatsapp = import.meta.env.VITE_WHATSAPP?.replace(/\D/g, '')
+// Acepta "2461234567", "52 246 123 4567" o "+522461234567": wa.me necesita la lada del país.
+const digitos = import.meta.env.VITE_WHATSAPP?.replace(/\D/g, '')
+const whatsapp = digitos?.length === 10 ? `52${digitos}` : digitos
 const demo = `${location.protocol}//demo.${base}${location.port ? `:${location.port}` : ''}`
-const mensajeWa = encodeURIComponent('Hola, me interesa Sellify para mi negocio.')
+const mensajeWa = encodeURIComponent('Hola, me interesa Sellito para mi negocio.')
 
 const planes = [
   { nombre: 'Básico', mes: 300, instalacion: 1000, incluye: ['Tu logo y colores', 'Premio personalizado', 'Cartel QR impreso', 'Panel para tus cajeros'] },
@@ -23,12 +25,12 @@ function BotonContacto({ claro = false }: { claro?: boolean }) {
 
 export default function Landing() {
   useEffect(() => {
-    document.title = 'Sellify · Tarjetas de lealtad digitales para tu negocio'
+    document.title = 'Sellito · Tarjetas de lealtad digitales para tu negocio'
   }, [])
   return (
     <div className="landing">
       <nav className="l-nav">
-        <div className="l-logo"><i>✓</i>Sellify</div>
+        <div className="l-logo"><i>✓</i>Sellito</div>
         <a href="#demo" className="l-boton" style={{ padding: '9px 18px' }}>Ver demo</a>
       </nav>
 
@@ -107,7 +109,7 @@ export default function Landing() {
         </div>
       </section>
 
-      <footer className="l-pie">Sellify · Tarjetas de lealtad digitales · Hecho en México</footer>
+      <footer className="l-pie">Sellito · Tarjetas de lealtad digitales · Hecho en México</footer>
     </div>
   )
 }

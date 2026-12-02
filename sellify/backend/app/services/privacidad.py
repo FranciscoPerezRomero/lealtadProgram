@@ -1,6 +1,6 @@
 """Aviso de privacidad simplificado (LFPDPPP).
 
-El responsable es cada negocio; Sellify actúa como encargado.
+El responsable es cada negocio; Sellito actúa como encargado.
 Plantilla base: debe revisarla alguien con conocimiento legal antes de producción.
 """
 
@@ -14,7 +14,7 @@ Datos que recabamos: nombre y número de teléfono.
 
 Finalidad: identificarte en nuestro programa de lealtad, registrar los sellos que acumulas y los premios que canjeas. No usamos tus datos para otras finalidades ni los vendemos.
 
-Encargado: la plataforma Sellify procesa tus datos únicamente por cuenta de {responsable} y para la finalidad anterior.
+Encargado: la plataforma Sellito procesa tus datos únicamente por cuenta de {responsable} y para la finalidad anterior.
 
 Derechos ARCO: puedes acceder, rectificar, cancelar u oponerte al tratamiento de tus datos, o revocar tu consentimiento, solicitándolo en {contacto} o directamente en el mostrador del negocio.
 

@@ -1,5 +1,9 @@
 # Sellify — Plan Técnico
 
+> **Marca pública: Sellito** (cambiada el 2026-12-01; "Sellify" chocaba con otras marcas). "Sellify" se
+> conserva solo como nombre interno: repo, usuario y servicios del VPS, base de datos, variables `SELLIFY_*` y cookies.
+> El dominio `sellos.plicdreft.com` no cambia.
+
 > **Tarjetas de lealtad digitales con QR para negocios locales**
 > SaaS multi-tenant. Sin app, solo web + QR impreso en el mostrador.
 > Genera ingreso recurrente desde el primer cliente.
@@ -470,10 +474,10 @@ sellify/
 - [x] Reorganizar repo: `backend/`, `frontend/` (mover scaffold), `deploy/`
 - [x] Backend base: config, BD async, modelos, migración inicial, tests del esquema
 - [x] Archivos de despliegue: SQL de rol/BD, systemd con límites, Nginx, guía `sellify/deploy/FASE0_VPS.md`
-- [ ] Registros DNS `sellos` y `*.sellos` en Namecheap
-- [ ] BD `sellify` + rol con `CONNECTION LIMIT 10` en el VPS
-- [ ] Servicio `sellify-api` corriendo en el VPS
-- [ ] Certificado para `sellos.plicdreft.com` y `demo.sellos.plicdreft.com`
+- [x] Registros DNS `sellos` y `*.sellos` en Namecheap
+- [x] BD `sellify` + rol con `CONNECTION LIMIT 10` en el VPS
+- [x] Servicio `sellify-api` corriendo en el VPS
+- [x] Certificado para `sellos.plicdreft.com` y `demo.sellos.plicdreft.com`
 
 ### Fase 1 — MVP vendible (2–3 semanas)
 - [x] Modelos + migraciones Alembic
@@ -490,7 +494,7 @@ sellify/
 - [x] Landing de ventas con botón de WhatsApp
 - [x] systemd con límites, Nginx, backup diario
 - [x] Tests de sello/canje/PIN/aislamiento entre negocios
-- [ ] Desplegar en el VPS (Fase 0 pendiente) y probar en celulares reales
+- [x] Desplegar en el VPS y probar en celulares reales (demo en vivo verificado el 2026-12-01)
 - [ ] Número de WhatsApp en `frontend/.env.production`
 - [ ] Primer negocio real
 

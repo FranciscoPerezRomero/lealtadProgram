@@ -11,11 +11,11 @@ class Settings(BaseSettings):
     # postgresql+asyncpg://sellify:<password>@127.0.0.1:5432/sellify
     database_url: str
     # Pool chico a propósito: el rol de Postgres tiene CONNECTION LIMIT 10.
-    # 2 workers × (pool 2 + overflow 1) + 2 conexiones LISTEN = 8,
-    # y quedan 2 libres para alembic, el CLI y pg_dump con el servicio encendido.
-    # Las conexiones se prestan por milisegundos: 6 atienden ~1,000 consultas/s.
-    db_pool_size: int = 2
-    db_max_overflow: int = 1
+    # 1 worker × (pool 3 + overflow 2) + 1 conexión LISTEN = 6,
+    # y quedan 4 libres para alembic, el CLI y pg_dump con el servicio encendido.
+    # Las conexiones se prestan por milisegundos: 5 atienden cientos de consultas/s.
+    db_pool_size: int = 3
+    db_max_overflow: int = 2
     # Si todas están ocupadas, la petición espera en fila hasta este tiempo (s).
     db_pool_timeout: int = 10
 

@@ -17,42 +17,58 @@ Comprobar (puede tardar unos minutos):
 getent hosts sellos.plicdreft.com prueba.sellos.plicdreft.com
 ```
 
-## 2. Usuario del sistema y carpetas
+## 2. Swap, herramientas, usuario y carpetas
+
+El VPS tiene 1 GB de RAM y ~200 MB libres: sin swap, un pico puede hacer que el
+kernel mate a Postgres o a Hatchway. 1 GB de swap en disco es gratis:
 
 ```bash
+swapon --show                       # si ya hay swap, saltar estas 5 líneas
+sudo fallocate -l 1G /swapfile && sudo chmod 600 /swapfile
+sudo mkswap /swapfile && sudo swapon /swapfile
+echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
+echo 'vm.swappiness=10' | sudo tee /etc/sysctl.d/99-swappiness.conf && sudo sysctl --system >/dev/null
+
+curl -LsSf https://astral.sh/uv/install.sh | sudo env UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh   # uv (no usar el snap: no funciona con home en /srv)
+python3 --version                         # debe ser 3.12 o 3.13
 sudo useradd --system --home /srv/sellify --shell /usr/sbin/nologin sellify
 sudo mkdir -p /srv/sellify/logos /var/www/letsencrypt /var/backups/sellify
 sudo chown -R sellify:sellify /srv/sellify /var/backups/sellify
 ```
 
-## 3. Base de datos (mismo Postgres que Hatchway, aislada)
+## 3. Subir el código (desde tu máquina)
+
+El frontend se compila en tu máquina, no en el VPS (Vite puede usar >400 MB):
+
+```bash
+# En tu máquina, dentro de sellify/:
+deploy/subir.sh usuario@134.199.230.2
+```
+
+Copia todo a `~/sellify-stage` del VPS, sin `.env`, `.venv` ni `node_modules`.
+
+## 4. Base de datos y .env (en el VPS)
 
 ```bash
 PASS=$(openssl rand -base64 32 | tr -d '/+=')
-echo "$PASS"   # guárdala, va en el .env del paso 4
-sudo -u postgres psql -v pass="'$PASS'" -f deploy/sql/01_crear_bd.sql
+sudo -u postgres psql -v ON_ERROR_STOP=1 -v pass="'$PASS'" < ~/sellify-stage/deploy/sql/01_crear_bd.sql
+sudo mkdir -p /srv/sellify/backend
+sudo tee /srv/sellify/backend/.env >/dev/null <<ENV
+SELLIFY_DATABASE_URL=postgresql+asyncpg://sellify:$PASS@127.0.0.1:5432/sellify
+SELLIFY_JWT_SECRET=$(openssl rand -hex 32)
+SELLIFY_DOMINIO_BASE=sellos.plicdreft.com
+ENV
+sudo chown sellify:sellify /srv/sellify/backend/.env && sudo chmod 600 /srv/sellify/backend/.env
+unset PASS
+sudo bash ~/sellify-stage/deploy/instalar.sh   # copia a /srv/sellify, uv sync, migraciones
 ```
 
-El script crea el rol `sellify` con `CONNECTION LIMIT 10`, timeouts de seguridad,
-y una base a la que ningún otro rol puede conectarse.
-
-## 4. Código y entorno
-
-```bash
-# Copiar el repo a /srv/sellify (git clone o rsync) y luego:
-cd /srv/sellify/backend
-sudo -u sellify cp .env.example .env
-sudo -u sellify nano .env          # DATABASE_URL con la contraseña del paso 3,
-                                   # JWT_SECRET con: openssl rand -hex 32
-sudo chmod 600 .env
-sudo -u sellify uv sync --no-dev   # requiere uv; si no está: curl -LsSf https://astral.sh/uv/install.sh | sh
-sudo -u sellify .venv/bin/alembic upgrade head
-```
+Para actualizaciones futuras basta con `subir.sh` + `instalar.sh`.
 
 ## 5. Servicio con límites de recursos
 
 ```bash
-sudo cp deploy/systemd/sellify-api.service /etc/systemd/system/
+sudo cp /srv/sellify/deploy/systemd/sellify-api.service /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now sellify-api
 curl -s http://127.0.0.1:8050/api/salud     # → {"estado":"ok"}
@@ -64,8 +80,8 @@ systemctl show sellify-api -p MemoryMax -p CPUQuotaPerSecUSec
 Primero solo HTTP, para poder emitir los certificados:
 
 ```bash
-sudo cp deploy/nginx/sellify-zonas.conf /etc/nginx/conf.d/
-sudo cp deploy/nginx/sellify-http.conf deploy/nginx/sellify.conf /etc/nginx/sites-available/
+sudo cp /srv/sellify/deploy/nginx/sellify-zonas.conf /etc/nginx/conf.d/
+sudo cp /srv/sellify/deploy/nginx/sellify-http.conf /srv/sellify/deploy/nginx/sellify.conf /etc/nginx/sites-available/
 sudo ln -s /etc/nginx/sites-available/sellify-http.conf /etc/nginx/sites-enabled/
 sudo nginx -t && sudo systemctl reload nginx
 
@@ -81,16 +97,13 @@ La renovación automática la hace el timer de certbot: `systemctl list-timers |
 
 ## 7. Frontend
 
-```bash
-cd /srv/sellify/frontend
-# Poner tu número en .env.production: VITE_WHATSAPP=52XXXXXXXXXX
-npm ci && npm run build          # genera dist/, que Nginx sirve directamente
-```
+Ya viene compilado por `subir.sh` (`frontend/dist`). Para el botón de WhatsApp,
+poner `VITE_WHATSAPP=52XXXXXXXXXX` en `frontend/.env.production` antes de subir.
 
 ## 8. Tareas diarias y respaldo
 
 ```bash
-sudo cp deploy/systemd/sellify-tareas.{service,timer} deploy/systemd/sellify-respaldo.{service,timer} /etc/systemd/system/
+sudo cp /srv/sellify/deploy/systemd/sellify-tareas.{service,timer} /srv/sellify/deploy/systemd/sellify-respaldo.{service,timer} /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now sellify-tareas.timer sellify-respaldo.timer
 sudo systemctl start sellify-respaldo.service && ls -lh /var/backups/sellify/   # prueba inmediata
