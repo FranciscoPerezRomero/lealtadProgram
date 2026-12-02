@@ -127,6 +127,33 @@ sudo certbot certonly --webroot -w /var/www/letsencrypt -d cafeteria-lupita.sell
 
 Otros comandos: `listar`, `marcar-pago --slug X --hasta AAAA-MM-DD`, `crear-usuario`, `reset-password`, `cartel`.
 
+## 10. API de admin para Hatchway (Fase B)
+
+`instalar.sh` ya instala la cola de certificados (script root en `/usr/local/sbin/sellify-certificados`,
+`sellify-certificados.path`) y la nueva unidad de `sellify-api`. Falta, **una sola vez**:
+
+```bash
+# 1. Token compartido con Hatchway (guárdalo: va también en el .env de Hatchway)
+TOKEN=$(openssl rand -hex 32)
+echo "SELLIFY_ADMIN_TOKEN=$TOKEN" >> /srv/sellify/backend/.env
+systemctl restart sellify-api
+
+# 2. Nginx: bloquear /api/admin desde internet
+cp /srv/sellify/deploy/nginx/sellify.conf /etc/nginx/sites-available/sellify.conf
+nginx -t && systemctl reload nginx
+
+# 3. Verificar
+sleep 6
+curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8050/api/admin/v1/negocios | head -c 300; echo
+curl -s -o /dev/null -w '%{http_code}\n' https://demo.sellos.plicdreft.com/api/admin/v1/salud   # 404
+systemctl status sellify-certificados.path --no-pager | head -3
+```
+
+En Hatchway: `SELLIFY_ADMIN_TOKEN=<el mismo>` y `SELLIFY_ADMIN_URL=http://127.0.0.1:8050/api/admin/v1`.
+
+Si un certificado queda en `error`: `cat /srv/sellify/certificados/log/<slug>.log` (normalmente DNS o
+el límite de Let's Encrypt: 5 fallos por hora por dominio).
+
 ## Checklist
 
 - [ ] Registros DNS `sellos` y `*.sellos` resuelven a 134.199.230.2
@@ -136,3 +163,4 @@ Otros comandos: `listar`, `marcar-pago --slug X --hasta AAAA-MM-DD`, `crear-usua
 - [ ] `https://demo.sellos.plicdreft.com` muestra la tarjeta y el panel da sellos en vivo
 - [ ] `systemctl list-timers | grep sellify` muestra los dos timers
 - [ ] Portafolio y Hatchway siguen respondiendo igual que antes
+- [ ] API de admin: responde con token desde el VPS y `404` desde internet

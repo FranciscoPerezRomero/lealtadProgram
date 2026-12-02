@@ -11,7 +11,7 @@
 | Fase | Estado en el repo | Estado en producción | Siguiente paso |
 |---|---|---|---|
 | **A** Seguridad (API key) | ✅ Hecha (commit `22362b7`) | ❌ **No desplegada** | **1. Desplegar YA** |
-| **B** API admin de Sellify | — (la hace el agente de Sellify) | ⏳ En curso | Esperar aviso |
+| **B** API admin de Sellify | ✅ Hecha (repo Sellify) | ⏳ Pendiente de desplegar | Contrato final: plan v1.1 |
 | **C** Módulo "Sellos" | ❌ No iniciada | — | 3. Empezar por C.3 y C.1 con stub |
 | **D** Reportes | ❌ No iniciada | — | 4. Después de C |
 
@@ -86,7 +86,8 @@ Tareas:
 
 ## 4. Fase C — qué se puede adelantar sin esperar a la Fase B
 
-La API de admin de Sellify (Fase B) está en desarrollo. Mientras tanto, se puede avanzar en lo que **no**
+La API de admin de Sellify (Fase B) ya está implementada (contrato **v1.1** en el plan: revisar la
+sección "Cambios v1.1", hay nombres de campos que cambiaron). Mientras se despliega, se puede avanzar en lo que **no**
 depende de ella. Orden sugerido:
 
 1. **C.3 QR y cartel** — totalmente independiente. Basta un `SellifyNegocio` de ejemplo con `url`, `nombre`,

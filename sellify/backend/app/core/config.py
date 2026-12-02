@@ -26,6 +26,13 @@ class Settings(BaseSettings):
     dominio_base: str = "sellos.plicdreft.com"
     zona_horaria: str = "America/Mexico_City"
 
+    # API de administración (/api/admin/v1) que usa Hatchway desde el propio VPS.
+    # Sin token configurado, la API de admin responde 503 (deshabilitada).
+    admin_token: str | None = None
+    # Cola de certificados HTTPS: la API deja pedidos en pendientes/, un servicio
+    # root (sellify-certificados.path) corre certbot y escribe el resultado en estado/.
+    dir_certificados: str = "/srv/sellify/certificados"
+
     # Cookies con flag Secure; desactivar solo en desarrollo local sin HTTPS.
     cookies_seguras: bool = True
 

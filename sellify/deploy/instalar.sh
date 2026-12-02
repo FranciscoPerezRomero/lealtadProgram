@@ -2,6 +2,7 @@
 # Se corre EN EL VPS con sudo, después de deploy/subir.sh.
 # Copia ~/sellify-stage a /srv/sellify sin tocar .env ni .venv, instala
 # dependencias, aplica migraciones y reinicia el servicio (si ya existe).
+# Instala también la cola de certificados (script root + unidades systemd).
 # No toca Nginx ni Postgres.
 set -euo pipefail
 
@@ -12,9 +13,23 @@ APP=/srv/sellify
 
 rsync -a --delete \
   --exclude '.env' --exclude '.venv/' --exclude 'logos/' --exclude 'carteles/' \
+  --exclude 'certificados/' --exclude '.cache/' \
   "$STAGE/" "$APP/"
-chown -R sellify:sellify "$APP"
+# certificados/estado y certificados/log son de root a propósito: no tocarlos.
+find "$APP" -path "$APP/certificados" -prune -o -exec chown sellify:sellify {} +
 chmod +x "$APP/deploy/respaldo.sh"
+
+# Cola de certificados: el script que corre como root vive fuera de /srv/sellify
+# (que es del usuario sellify) para que ese usuario no pueda modificarlo.
+install -o root -g root -m 0755 "$APP/deploy/certificados.sh" /usr/local/sbin/sellify-certificados
+install -d -o root -g sellify -m 0750 "$APP/certificados"
+install -d -o sellify -g sellify -m 0750 "$APP/certificados/pendientes"
+install -d -o root -g sellify -m 0750 "$APP/certificados/estado"
+install -o root -g root -m 0644 "$APP"/deploy/systemd/sellify-certificados.{path,service} /etc/systemd/system/
+install -o root -g root -m 0644 "$APP/deploy/systemd/sellify-api.service" /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable --now sellify-certificados.path >/dev/null
+/usr/local/sbin/sellify-certificados >/dev/null   # marca como listos los certificados existentes
 
 cd "$APP/backend"
 if [[ ! -f .env ]]; then

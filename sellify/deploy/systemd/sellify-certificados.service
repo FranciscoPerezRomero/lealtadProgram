@@ -1,0 +1,11 @@
+# /etc/systemd/system/sellify-certificados.service
+# Corre como root (certbot lo necesita). El script está en /usr/local/sbin,
+# fuera del alcance del usuario sellify.
+[Unit]
+Description=Sellify: emitir certificados HTTPS pendientes
+After=network-online.target nginx.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/sellify-certificados
+TimeoutStartSec=300

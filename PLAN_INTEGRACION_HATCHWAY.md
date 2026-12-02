@@ -1,7 +1,7 @@
 # Plan: Hatchway como panel de administración de Sellify
 
 > **Para:** el agente que trabaja en el repo `~/Projects/hatchway`.
-> **Versión:** 1.0 — 2026-12-01
+> **Versión:** 1.1 — 2026-12-02 (Fase B implementada; contrato ajustado, ver "Cambios v1.1")
 > **Objetivo:** que el alta de negocios de Sellify, sus pagos y su gestión se hagan desde Hatchway
 > (app de escritorio Flutter + API FastAPI), en lugar del CLI de Sellify.
 
@@ -130,8 +130,10 @@ funciona con la llave, y los tests pasan.
 
 > La implementa el agente de Sellify. Se documenta aquí porque **es el contrato** contra el que se programa la Fase C.
 
-- **Base URL:** `http://127.0.0.1:8050/api/admin/v1` (solo localhost; Nginx responde `403` a `/api/admin/` desde fuera).
+- **Base URL:** `http://127.0.0.1:8050/api/admin/v1` (solo localhost; Nginx responde `404` a `/api/admin/` desde fuera).
 - **Auth:** header `Authorization: Bearer <SELLIFY_ADMIN_TOKEN>` (token distinto a la llave de Hatchway).
+  Token incorrecto o ausente → `401 token_invalido`. Si Sellify no tiene token configurado → `503 admin_deshabilitada`.
+- Validación: cualquier campo inválido o desconocido → `422` con `{"detail":{"codigo":"datos_invalidos","campos":[...]}}`.
 - **Formato de error** (igual que el resto de Sellify): `{"detail": {"codigo": "<codigo>", ...extra}}`.
 - **No depende del `Host`** (a diferencia del resto de la API de Sellify).
 - Fechas `YYYY-MM-DD`; timestamps ISO 8601 con zona.
@@ -152,17 +154,18 @@ funciona con la llave, y los tests pasan.
   "meta_sellos": 10,                    // 1–50
   "horas_entre_sellos": 4,              // 0–168
   "tema": {"color_primario": "#6B3A2A", "color_secundario": "#F5E6D3", "color_texto": "#2C1810",
-           "icono": "☕", "bienvenida": "..."},
+           "icono_sello": "☕", "texto_bienvenida": "..."},   // todos opcionales; colores #RRGGBB, icono ≤ 8 chars, bienvenida ≤ 200
   "datos_legales": {"responsable": "...", "domicilio": "...", "contacto": "..."},
-  "certificado": "listo",               // pendiente | listo | error
+  "certificado": "listo",               // ninguno | pendiente | listo | error
   "es_demo": false,
   "created_at": "2026-12-01T18:00:00-06:00",
-  "metricas": {"clientes": 42, "sellos_30d": 310, "canjes_30d": 18}
+  "metricas": {"clientes": 42, "sellos_30d": 310, "canjes_30d": 18}   // clientes = total histórico
 }
 ```
 
 **`estado`** (calculado por Sellify, zona `America/Mexico_City`):
-`inactivo` si `activo=false` · `vencido` si `pagado_hasta < hoy` · `por_vencer` si `pagado_hasta <= hoy+5` · si no, `al_dia`.
+`demo` si es el negocio demo · `inactivo` si `activo=false` · `vencido` si `pagado_hasta` es `null` o `< hoy` ·
+`por_vencer` si `pagado_hasta <= hoy+5` · si no, `al_dia`.
 Sellify desactiva solo un negocio **7 días** después de vencido (tarea diaria 03:00). Desactivado: los clientes
 ven su tarjeta pero el panel no da sellos.
 
@@ -174,7 +177,7 @@ ven su tarjeta pero el panel no da sellos.
 | GET | `/negocios` | — | `Negocio[]` | |
 | GET | `/negocios/{slug}` | — | `Negocio` | 404 `negocio_no_encontrado` |
 | POST | `/negocios` | ver abajo | **201** `{negocio, dueno:{email, password_temporal}}` | 409 `slug_ocupado`, 422 `datos_invalidos` |
-| PATCH | `/negocios/{slug}` | campos editables (parcial) | `Negocio` | 404, 422 |
+| PATCH | `/negocios/{slug}` | parcial: `nombre, premio, meta_sellos, horas_entre_sellos, plan, pagado_hasta, tema, datos_legales` | `Negocio` | 404, 422 |
 | POST | `/negocios/{slug}/pago` | `{"pagado_hasta":"2027-02-01","referencia":"hatchway-payment-123"}` | `Negocio` | 404, 422 |
 | POST | `/negocios/{slug}/activar` | — | `Negocio` | 404 |
 | POST | `/negocios/{slug}/desactivar` | — | `Negocio` | 404 |
@@ -193,7 +196,7 @@ ven su tarjeta pero el panel no da sellos.
   "horas_entre_sellos": 4,              // opcional, default 4
   "plan": "basico",                     // opcional
   "pagado_hasta": "2027-01-01",         // opcional
-  "tema": { ... },                      // opcional, mismos campos que en Negocio
+  "tema": { ... },                      // opcional, mismos campos que en Negocio (icono_sello, texto_bienvenida…)
   "datos_legales": { ... }              // opcional pero recomendado (aviso de privacidad)
 }
 ```
@@ -206,9 +209,31 @@ ven su tarjeta pero el panel no da sellos.
   **Hasta que esté `listo`, la URL del negocio no abre.** Hatchway debe consultar `GET /negocios/{slug}`
   cada ~5 s (máx. 2 min) y mostrar el estado.
 - `password_temporal` solo viene en la respuesta de creación/reset. No hay forma de volver a leerla.
+- `PATCH` **fusiona** `tema` y `datos_legales` con lo existente (mandar solo `{"tema":{"color_texto":"#000000"}}`
+  no borra los demás colores). Mandar un campo con `null` → `422`. `PATCH pagado_hasta` **sí** puede bajar la
+  fecha: es la vía para corregir un pago registrado por error (a diferencia de `POST /pago`).
+- `certificado: "ninguno"` = nunca se pidió por la API (negocios creados con el CLI sin certificado). La app
+  debe mostrar un botón "Activar HTTPS" que llame a `POST /negocios/{slug}/certificado`. Los certificados que ya
+  existían en el VPS (p. ej. `demo`) aparecen como `listo`.
+- El slug es **inmutable** (está en la URL de los QR impresos): no se puede cambiar por `PATCH`.
 - No hay `DELETE` de negocios en v1 (los datos de clientes finales tienen obligaciones legales). Se desactiva.
 - **El QR y el cartel los genera Hatchway** (sección C.3), no Sellify. El QR codifica `negocio.url` tal cual
   la devuelve esta API: Hatchway **no** debe construir la URL a mano.
+
+### Cambios v1.1 respecto a v1.0 (para quien ya empezó la Fase C)
+
+1. `tema.icono` → **`tema.icono_sello`**; `tema.bienvenida` → **`tema.texto_bienvenida`**.
+2. `certificado` agrega el valor **`ninguno`**.
+3. `PATCH` acepta `pagado_hasta` (puede bajar) y fusiona `tema`/`datos_legales`.
+4. Errores de auth: `401 token_invalido`, `503 admin_deshabilitada`. Nginx bloquea con `404`, no `403`.
+5. Ya no hay endpoints de cartel (el QR/cartel es de Hatchway, C.3).
+
+### Configuración en el VPS
+
+- Sellify: `SELLIFY_ADMIN_TOKEN=<openssl rand -hex 32>` en `/srv/sellify/backend/.env`.
+- Hatchway: el **mismo valor** en su `.env` como `SELLIFY_ADMIN_TOKEN`, y
+  `SELLIFY_ADMIN_URL=http://127.0.0.1:8050/api/admin/v1`.
+- Prueba desde el VPS: `curl -s -H "Authorization: Bearer $TOKEN" http://127.0.0.1:8050/api/admin/v1/salud`.
 
 ---
 

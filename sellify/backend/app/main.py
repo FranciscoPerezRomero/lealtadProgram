@@ -8,7 +8,7 @@ from sqlalchemy import text
 
 from app.core.config import get_settings
 from app.core.database import engine
-from app.routers import auth, panel, publico, sse
+from app.routers import admin, auth, panel, publico, sse
 from app.services.notificaciones import notificador
 
 
@@ -25,6 +25,7 @@ app.include_router(publico.router)
 app.include_router(sse.router)
 app.include_router(auth.router)
 app.include_router(panel.router)
+app.include_router(admin.router)
 
 
 @app.exception_handler(RequestValidationError)

@@ -1,0 +1,11 @@
+# /etc/systemd/system/sellify-certificados.path
+# Dispara sellify-certificados.service cuando la API deja un pedido en la cola.
+[Unit]
+Description=Sellify: vigilar pedidos de certificados HTTPS
+
+[Path]
+PathExistsGlob=/srv/sellify/certificados/pendientes/*
+Unit=sellify-certificados.service
+
+[Install]
+WantedBy=multi-user.target
