@@ -11,7 +11,7 @@
 | Fase | Estado en el repo | Estado en producción | Siguiente paso |
 |---|---|---|---|
 | **A** Seguridad (API key) | ✅ Hecha (commit `22362b7`) | ✅ Verificada 2026-12-02 | Quitar `client_id`/`requirements` de `/api/projects/` |
-| **B** API admin de Sellify | ✅ Hecha (repo Sellify) | ⏳ Pendiente de desplegar | Contrato final: plan v1.1 |
+| **B** API admin de Sellify (+B.2 recompensas) | ✅ Hecha | ✅ En producción 2026-12-03, probada en celular | Contrato **v1.2** (plan, "Cambios v1.2") |
 | **C** Módulo "Sellos" | ❌ No iniciada | — | **Seguir [`FASE_C.md`](FASE_C.md)** (v2, varias recompensas) |
 | **D** Reportes | ❌ No iniciada | — | 4. Después de C |
 
@@ -100,7 +100,9 @@ depende de ella. Orden sugerido:
 
 **No** desplegar la Fase C a producción hasta que:
 - la Fase A esté desplegada y verificada (punto 1), y
-- el agente de Sellify avise que la Fase B está en producción (con el token `SELLIFY_ADMIN_TOKEN` configurado).
+- ~~la Fase B en producción~~ ✅ **Hecho (2026-12-03).** El token ya está en el `.env` de Sellify; el usuario lo
+  copia al `.env` de Hatchway (`SELLIFY_ADMIN_TOKEN` + `SELLIFY_ADMIN_URL=http://127.0.0.1:8050/api/admin/v1`).
+  Nunca escribirlo en el repo ni en logs.
 
 Si el contrato de la Fase B cambia durante su desarrollo, se actualizará en `PLAN_INTEGRACION_HATCHWAY.md`
 (sección "Fase B") y se avisará. **Recordatorio de marca:** todo texto visible dice **"Sellito"**, no "Sellify".

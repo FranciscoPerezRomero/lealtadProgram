@@ -504,7 +504,7 @@ sellify/
 - [ ] Editor de tema con vista previa + subida de logo
 - [ ] Manifest PWA dinámico con íconos del logo
 - [x] Super admin: API de admin (`/api/admin/v1`) + cola de certificados; la interfaz es Hatchway (ver PLAN_INTEGRACION_HATCHWAY.md)
-- [ ] Desplegar la API de admin en el VPS (FASE0_VPS.md, sección 10)
+- [x] Desplegar la API de admin en el VPS (FASE0_VPS.md, sección 10)
 
 ### Fase 3 — Métricas (1 semana)
 - [ ] Resumen semanal/mensual, clientes recurrentes
