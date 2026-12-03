@@ -26,34 +26,60 @@ export function Tarjeta(p: { inicial: TarjetaCliente; icono: string; onSalir: ()
   }, [t.sellos])
 
   const llenos = Math.min(t.sellos, t.meta_sellos)
-  const faltan = Math.max(t.meta_sellos - t.sellos, 0)
+  const disponibles = t.recompensas.filter((r) => r.disponible)
+  const porSello = new Map(t.recompensas.map((r) => [r.sellos, r]))
+  // El siguiente premio que todavía no alcanza (null si ya alcanzó la meta).
+  const siguiente = t.recompensas.find((r) => t.sellos < r.sellos) ?? null
+  const faltan = siguiente ? siguiente.sellos - t.sellos : 0
+  const varios = t.recompensas.length > 1
 
   return (
     <section>
       <p className="saludo">Hola, <strong>{t.nombre}</strong></p>
 
-      {t.premio_disponible && (
+      {disponibles.length > 0 && (
         <div className="premio" role="status">
-          <strong>🎉 ¡Ganaste {t.premio}!</strong>
-          Muestra tu código en caja para canjearlo.
+          <strong>
+            🎉 ¡Ganaste {disponibles.map((r) => r.premio).join(' y ')}!
+          </strong>
+          Muestra tu código en caja para {disponibles.length > 1 ? 'canjearlos' : 'canjearlo'}.
         </div>
       )}
 
       <div className="sellos" aria-label={`${t.sellos} de ${t.meta_sellos} sellos`}>
-        {Array.from({ length: t.meta_sellos }, (_, i) => (
-          <div key={i} className={`sello${i < llenos ? ' lleno' : ''}${i === nuevo ? ' nuevo' : ''}`} aria-hidden>
-            {i < llenos ? p.icono : i + 1}
-          </div>
-        ))}
+        {Array.from({ length: t.meta_sellos }, (_, i) => {
+          const r = varios ? porSello.get(i + 1) : undefined
+          return (
+            <div
+              key={i} aria-hidden title={r ? r.premio : undefined}
+              className={`sello${i < llenos ? ' lleno' : ''}${i === nuevo ? ' nuevo' : ''}${r ? ' hito' : ''}`}
+            >
+              {i < llenos ? p.icono : i + 1}
+              {r && <span className="marca">{r.canjeado ? '✓' : '🎁'}</span>}
+            </div>
+          )
+        })}
       </div>
 
       <p className="progreso" aria-live="polite">
-        {t.premio_disponible
-          ? t.sellos > t.meta_sellos
+        {siguiente
+          ? `Te ${faltan === 1 ? 'falta 1 sello' : `faltan ${faltan} sellos`} para ${siguiente.premio}`
+          : t.sellos > t.meta_sellos
             ? `Llevas ${t.sellos} sellos: al canjear te quedan ${t.sellos - t.meta_sellos}.`
-            : 'Tarjeta completa'
-          : `Te ${faltan === 1 ? 'falta 1 sello' : `faltan ${faltan} sellos`} para ${t.premio}`}
+            : 'Tarjeta completa'}
       </p>
+
+      {varios && (
+        <ul className="recompensas">
+          {t.recompensas.map((r) => (
+            <li key={r.sellos} className={r.canjeado ? 'canjeado' : r.disponible ? 'disponible' : ''}>
+              <b>{r.sellos}</b>
+              <span>{r.premio}</span>
+              <small>{r.canjeado ? 'Canjeado' : r.disponible ? '¡Listo!' : ''}</small>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <div className="qr">
         <div dangerouslySetInnerHTML={{ __html: qr }} />

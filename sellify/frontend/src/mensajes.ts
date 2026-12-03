@@ -29,7 +29,10 @@ export function mensaje(e: unknown): string {
     case 'tarjeta_no_encontrada': return 'Este QR no pertenece a una tarjeta de este negocio.'
     case 'cliente_no_encontrado': return 'No hay ningún cliente con ese número.'
     case 'muy_pronto': return `Ya recibió un sello hace poco. El siguiente se puede dar a las ${hora(d.proximo_sello_at)}.`
-    case 'sellos_insuficientes': return `Aún no completa la tarjeta (${d.sellos} de ${d.meta_sellos} sellos).`
+    case 'sellos_insuficientes': return `Aún no le alcanza para ${d.premio ?? 'el premio'} (${d.sellos} de ${d.meta_sellos} sellos).`
+    case 'premio_ya_canjeado': return `${d.premio ?? 'Este premio'} ya se entregó en esta vuelta.`
+    case 'recompensa_invalida': return 'Ese premio ya no existe. Recarga la página.'
+
     case 'solo_dueno': return 'Solo el dueño puede hacer esto.'
     case 'sin_sesion': return 'Tu sesión terminó. Vuelve a entrar.'
     case 'demasiados_intentos': return 'Demasiados intentos seguidos. Espera un minuto.'

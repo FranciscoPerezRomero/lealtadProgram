@@ -14,7 +14,7 @@ from app.core import cookies
 from app.core.errores import error
 from app.core.security import hashear, verificar
 from app.models import Cliente, Tarjeta
-from app.services import tarjetas, telefono
+from app.services import recompensas, tarjetas, telefono
 from app.services.privacidad import aviso
 from app.services.tenant import NegocioActivoDep, NegocioDep, SessionDep
 
@@ -68,6 +68,7 @@ async def tema(negocio: NegocioDep) -> dict[str, Any]:
         "tema": negocio.tema,
         "meta_sellos": negocio.meta_sellos,
         "premio": negocio.premio,
+        "recompensas": recompensas.lista(negocio),
         "activo": negocio.activo,
         "es_demo": negocio.es_demo,
     }

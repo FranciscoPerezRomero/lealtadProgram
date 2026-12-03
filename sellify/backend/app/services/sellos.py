@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errores import error
 from app.models import Movimiento, Negocio
-from app.services import tarjetas
+from app.services import recompensas, tarjetas
 from app.services.tarjetas import TarjetaCompleta
 
 CANAL = "sellify_tarjeta"
@@ -25,12 +25,22 @@ _SQL_SELLO = text("""
  RETURNING t.id
 """)
 
-_SQL_CANJE = text("""
+# Meta: descuenta los sellos y empieza otra vuelta (los premios intermedios vuelven a estar disponibles).
+_SQL_CANJE_META = text("""
     UPDATE tarjetas t
-       SET sellos = t.sellos - n.meta_sellos, canjes_total = t.canjes_total + 1
+       SET sellos = t.sellos - n.meta_sellos, canjes_total = t.canjes_total + 1, hitos_canjeados = '{}'
       FROM negocios n
      WHERE t.token = :token AND t.negocio_id = :negocio_id AND n.id = t.negocio_id
        AND t.sellos >= n.meta_sellos
+ RETURNING t.id
+""")
+
+# Premio intermedio: no descuenta sellos; una vez por vuelta.
+_SQL_CANJE_INTERMEDIO = text("""
+    UPDATE tarjetas t
+       SET hitos_canjeados = array_append(t.hitos_canjeados, :hito), canjes_total = t.canjes_total + 1
+     WHERE t.token = :token AND t.negocio_id = :negocio_id
+       AND t.sellos >= :hito AND NOT (:hito = ANY(t.hitos_canjeados))
  RETURNING t.id
 """)
 
@@ -54,16 +64,37 @@ async def dar_sello(session: AsyncSession, negocio: Negocio, token: str, tendero
     return await _recargar(session, negocio, token)
 
 
-async def canjear(session: AsyncSession, negocio: Negocio, token: str, tendero_id: int) -> TarjetaCompleta:
-    tarjeta_id = await session.scalar(_SQL_CANJE, {"token": token, "negocio_id": negocio.id})
+async def canjear(
+    session: AsyncSession, negocio: Negocio, token: str, tendero_id: int, hito: int | None = None
+) -> TarjetaCompleta:
+    """`hito` = sellos de la recompensa a canjear; None o meta_sellos = la meta."""
+    es_meta = hito is None or hito == negocio.meta_sellos
+    if es_meta:
+        hito, premio = negocio.meta_sellos, negocio.premio
+        tarjeta_id = await session.scalar(_SQL_CANJE_META, {"token": token, "negocio_id": negocio.id})
+    else:
+        r = recompensas.intermedio(negocio, hito)
+        if r is None:
+            error(422, "recompensa_invalida")
+        premio = r["premio"]
+        tarjeta_id = await session.scalar(
+            _SQL_CANJE_INTERMEDIO, {"token": token, "negocio_id": negocio.id, "hito": hito}
+        )
     if tarjeta_id is None:
         tc = await tarjetas.por_token(session, negocio.id, token)
         if tc is None:
             error(404, "tarjeta_no_encontrada")
-        error(409, "sellos_insuficientes", sellos=tc.tarjeta.sellos, meta_sellos=negocio.meta_sellos)
+        if not es_meta and hito in (tc.tarjeta.hitos_canjeados or []):
+            error(409, "premio_ya_canjeado", premio=premio)
+        error(409, "sellos_insuficientes", sellos=tc.tarjeta.sellos, meta_sellos=hito, premio=premio)
     session.add(
         Movimiento(
-            tarjeta_id=tarjeta_id, negocio_id=negocio.id, tipo="canje", cantidad=-negocio.meta_sellos, tendero_id=tendero_id
+            tarjeta_id=tarjeta_id,
+            negocio_id=negocio.id,
+            tipo="canje",
+            cantidad=-hito if es_meta else 0,
+            premio=premio,
+            tendero_id=tendero_id,
         )
     )
     await notificar(session, tarjeta_id)

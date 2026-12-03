@@ -1,19 +1,19 @@
 import { useState } from 'react'
-import { api, type TarjetaPanel } from '../api'
+import { api, type RecompensaTarjeta, type TarjetaPanel } from '../api'
 import { mensaje } from '../mensajes'
 
 export function ClienteVista(p: { inicial: TarjetaPanel; esDueno: boolean; activo: boolean; onCerrar: () => void }) {
   const [t, setT] = useState(p.inicial)
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null)
   const [ocupado, setOcupado] = useState(false)
-  const [confirmarCanje, setConfirmarCanje] = useState(false)
+  const [confirmarCanje, setConfirmarCanje] = useState<RecompensaTarjeta | null>(null)
   const [pinTemporal, setPinTemporal] = useState('')
 
-  async function accion(ruta: string, exito: (t: TarjetaPanel) => string) {
+  async function accion(ruta: string, exito: (t: TarjetaPanel) => string, cuerpo?: unknown) {
     setOcupado(true)
     setAviso(null)
     try {
-      const nueva = await api<TarjetaPanel>(ruta, { metodo: 'POST' })
+      const nueva = await api<TarjetaPanel>(ruta, { metodo: 'POST', cuerpo })
       setT(nueva)
       setAviso({ tipo: 'ok', texto: exito(nueva) })
       navigator.vibrate?.(80)
@@ -21,7 +21,7 @@ export function ClienteVista(p: { inicial: TarjetaPanel; esDueno: boolean; activ
       setAviso({ tipo: 'error', texto: mensaje(e) })
     } finally {
       setOcupado(false)
-      setConfirmarCanje(false)
+      setConfirmarCanje(null)
     }
   }
 
@@ -40,6 +40,9 @@ export function ClienteVista(p: { inicial: TarjetaPanel; esDueno: boolean; activ
   const token = encodeURIComponent(t.token)
   const porcentaje = Math.min((t.sellos / t.meta_sellos) * 100, 100)
   const esperando = t.proximo_sello_at && new Date(t.proximo_sello_at) > new Date()
+  const disponibles = t.recompensas.filter((r) => r.disponible)
+  // Premios intermedios que se perderían si se canjea la meta ahora.
+  const pendientes = t.recompensas.filter((r) => !r.es_meta && r.disponible)
 
   return (
     <div className="caja">
@@ -58,21 +61,40 @@ export function ClienteVista(p: { inicial: TarjetaPanel; esDueno: boolean; activ
       {!p.activo && <p className="aviso error">El programa está pausado: no se pueden dar sellos ni canjear.</p>}
 
       <div className="acciones">
-        {t.premio_disponible && !confirmarCanje && (
-          <button className="boton canje" disabled={ocupado || !p.activo} onClick={() => setConfirmarCanje(true)}>
-            🎁 Canjear: {t.premio}
+        {!confirmarCanje && disponibles.map((r) => (
+          <button
+            key={r.sellos} className="boton canje" disabled={ocupado || !p.activo} onClick={() => setConfirmarCanje(r)}
+          >
+            🎁 Canjear: {r.premio}
           </button>
-        )}
+        ))}
         {confirmarCanje && (
           <>
-            <p className="aviso info">¿Entregaste <b>{t.premio}</b>? Se descontarán {t.meta_sellos} sellos.</p>
+            <p className="aviso info">
+              ¿Entregaste <b>{confirmarCanje.premio}</b>?{' '}
+              {confirmarCanje.es_meta
+                ? `Se descontarán ${t.meta_sellos} sellos.`
+                : 'No se descuentan sellos.'}
+            </p>
+            {confirmarCanje.es_meta && pendientes.length > 0 && (
+              <p className="aviso error">
+                Antes entrega {pendientes.map((r) => r.premio).join(' y ')}: al canjear la meta{' '}
+                {pendientes.length > 1 ? 'se pierden' : 'se pierde'} en esta vuelta.
+              </p>
+            )}
             <button
               className="boton canje" disabled={ocupado}
-              onClick={() => accion(`/panel/canjear/${token}`, (n) => `Premio canjeado ✓ Le quedan ${n.sellos} sellos.`)}
+              onClick={() =>
+                accion(
+                  `/panel/canjear/${token}`,
+                  (n) => `${confirmarCanje.premio} canjeado ✓ Lleva ${n.sellos} sellos.`,
+                  { sellos: confirmarCanje.sellos },
+                )
+              }
             >
               Sí, canjear
             </button>
-            <button className="boton secundario" onClick={() => setConfirmarCanje(false)}>No</button>
+            <button className="boton secundario" onClick={() => setConfirmarCanje(null)}>No</button>
           </>
         )}
         {!confirmarCanje && (

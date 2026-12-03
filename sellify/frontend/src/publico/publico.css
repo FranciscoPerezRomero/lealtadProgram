@@ -25,6 +25,22 @@
   border: 2.5px dashed var(--linea); font-size: 1.5rem; color: var(--suave);
 }
 .sello.lleno { border: 0; background: var(--primario); color: var(--sobre-primario); }
+.sello { position: relative; }
+.sello.hito:not(.lleno) { border-color: var(--primario); border-style: solid; }
+.sello .marca {
+  position: absolute; top: -6px; right: -6px; font-size: 0.8rem; line-height: 1;
+  background: var(--superficie); border-radius: 50%; padding: 3px;
+}
+.recompensas { list-style: none; padding: 0; margin: -8px 0 22px; display: grid; gap: 6px; }
+.recompensas li {
+  display: grid; grid-template-columns: 2.2em 1fr auto; gap: 10px; align-items: center;
+  padding: 8px 12px; border-radius: 10px; background: var(--superficie); border: 1px solid var(--linea);
+}
+.recompensas b { text-align: center; }
+.recompensas small { font-weight: 700; color: var(--primario); }
+.recompensas li.canjeado { opacity: 0.6; }
+.recompensas li.canjeado span { text-decoration: line-through; }
+.recompensas li.disponible { border-color: var(--primario); }
 .sello.nuevo { animation: sellar 0.6s cubic-bezier(0.2, 1.6, 0.4, 1); }
 @keyframes sellar { from { transform: scale(2) rotate(-20deg); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .sello.nuevo { animation: none; } }

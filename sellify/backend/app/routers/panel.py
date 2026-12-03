@@ -5,14 +5,14 @@ from datetime import datetime
 from typing import Any
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Body, Query
 from sqlalchemy import select, text
 
 from app.core.config import get_settings
 from app.core.errores import error
 from app.core.security import hashear
 from app.models import Cliente, Movimiento, Tarjeta
-from app.services import sellos, tarjetas, telefono
+from app.services import recompensas, sellos, tarjetas, telefono
 from app.services.auth_panel import DuenoDep, TenderoDep
 from app.services.tenant import NegocioActivoDep, NegocioDep, SessionDep
 
@@ -55,8 +55,15 @@ async def sello(token: str, negocio: NegocioActivoDep, usuario: TenderoDep, sess
 
 
 @router.post("/canjear/{token}")
-async def canjear(token: str, negocio: NegocioActivoDep, usuario: TenderoDep, session: SessionDep) -> dict[str, Any]:
-    tc = await sellos.canjear(session, negocio, _token_limpio(token), usuario.id)
+async def canjear(
+    token: str,
+    negocio: NegocioActivoDep,
+    usuario: TenderoDep,
+    session: SessionDep,
+    sellos_premio: int | None = Body(default=None, embed=True, alias="sellos", ge=1, le=50),
+) -> dict[str, Any]:
+    """Sin cuerpo (o con la meta) canjea la meta; `{"sellos": 2}` canjea el premio intermedio de 2 sellos."""
+    tc = await sellos.canjear(session, negocio, _token_limpio(token), usuario.id, sellos_premio)
     return tarjetas.vista_panel(tc, negocio)
 
 
@@ -72,6 +79,7 @@ async def estado(negocio: NegocioDep, usuario: TenderoDep) -> dict[str, Any]:
         "es_demo": negocio.es_demo,
         "meta_sellos": negocio.meta_sellos,
         "premio": negocio.premio,
+        "recompensas": recompensas.lista(negocio),
         "horas_entre_sellos": negocio.horas_entre_sellos,
         "usuario": {"email": usuario.email, "rol": usuario.rol},
         # El aviso de pago solo lo ve el dueño.

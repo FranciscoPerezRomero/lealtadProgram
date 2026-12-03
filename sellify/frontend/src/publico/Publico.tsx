@@ -70,7 +70,12 @@ export default function Publico() {
         {negocio.tema.logo_url && <img src={negocio.tema.logo_url} alt="" />}
         <h1>{negocio.nombre}</h1>
         {paso !== 'tarjeta' && (
-          <p>{negocio.tema.texto_bienvenida ?? `Junta ${negocio.meta_sellos} sellos y gana ${negocio.premio}`}</p>
+          <p>
+            {negocio.tema.texto_bienvenida ??
+              (negocio.recompensas.length > 1
+                ? `Junta sellos y gana ${new Intl.ListFormat('es', { type: 'conjunction' }).format(negocio.recompensas.map((r) => r.premio))}`
+                : `Junta ${negocio.meta_sellos} sellos y gana ${negocio.premio}`)}
+          </p>
         )}
       </header>
 

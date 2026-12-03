@@ -1,0 +1,70 @@
+"""Recompensas escalonadas: premios intermedios + la meta, en una sola tarjeta.
+
+Ejemplo: [{"sellos": 2, "premio": "1 sticker"}, {"sellos": 10, "premio": "1 refresco"}]
+
+- La ÚLTIMA recompensa es la meta: se guarda en `Negocio.meta_sellos` y `Negocio.premio`
+  (las columnas de siempre). Las anteriores van en `Negocio.premios_intermedios`.
+- Un premio intermedio NO descuenta sellos y se puede canjear una vez por vuelta
+  (`Tarjeta.hitos_canjeados`).
+- Canjear la meta descuenta `meta_sellos` y empieza una vuelta nueva (vacía hitos_canjeados).
+"""
+
+from typing import Any
+
+from app.models import Negocio, Tarjeta
+
+MAX_RECOMPENSAS = 5
+MAX_SELLOS = 50
+MAX_PREMIO = 80
+
+
+def validar(lista: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Devuelve la lista normalizada o lanza ValueError con el motivo."""
+    if not 1 <= len(lista) <= MAX_RECOMPENSAS:
+        raise ValueError(f"debe haber de 1 a {MAX_RECOMPENSAS} recompensas")
+    limpia: list[dict[str, Any]] = []
+    for r in lista:
+        sellos, premio = r.get("sellos"), r.get("premio")
+        if not isinstance(sellos, int) or isinstance(sellos, bool) or not 1 <= sellos <= MAX_SELLOS:
+            raise ValueError(f"sellos debe ser un entero de 1 a {MAX_SELLOS}")
+        if not isinstance(premio, str) or not 1 <= len(premio.strip()) <= MAX_PREMIO:
+            raise ValueError(f"premio debe tener de 1 a {MAX_PREMIO} caracteres")
+        if limpia and sellos <= limpia[-1]["sellos"]:
+            raise ValueError("los sellos deben ser estrictamente crecientes")
+        limpia.append({"sellos": sellos, "premio": premio.strip()})
+    return limpia
+
+
+def lista(n: Negocio) -> list[dict[str, Any]]:
+    """Todas las recompensas del negocio, ordenadas; la última es la meta."""
+    return [*(n.premios_intermedios or []), {"sellos": n.meta_sellos, "premio": n.premio}]
+
+
+def aplicar(n: Negocio, recompensas: list[dict[str, Any]]) -> None:
+    """Guarda una lista ya validada en las columnas del negocio."""
+    *intermedios, meta = recompensas
+    n.premios_intermedios = intermedios
+    n.meta_sellos = meta["sellos"]
+    n.premio = meta["premio"]
+
+
+def intermedio(n: Negocio, sellos: int) -> dict[str, Any] | None:
+    return next((r for r in n.premios_intermedios or [] if r["sellos"] == sellos), None)
+
+
+def con_estado(n: Negocio, t: Tarjeta) -> list[dict[str, Any]]:
+    """Recompensas con lo que la tarjeta puede canjear ahora."""
+    canjeados = set(t.hitos_canjeados or [])
+    salida = []
+    for r in lista(n):
+        es_meta = r["sellos"] == n.meta_sellos
+        canjeado = not es_meta and r["sellos"] in canjeados
+        salida.append(
+            {
+                **r,
+                "es_meta": es_meta,
+                "canjeado": canjeado,
+                "disponible": t.sellos >= r["sellos"] and not canjeado,
+            }
+        )
+    return salida

@@ -48,11 +48,24 @@ export interface Tema {
   logo_url?: string
 }
 
+export interface Recompensa {
+  sellos: number
+  premio: string
+}
+
+/** Recompensa con lo que la tarjeta puede canjear ahora. La última es la meta. */
+export interface RecompensaTarjeta extends Recompensa {
+  es_meta: boolean
+  canjeado: boolean // premio intermedio ya entregado en esta vuelta
+  disponible: boolean
+}
+
 export interface InfoNegocio {
   nombre: string
   tema: Tema
   meta_sellos: number
   premio: string
+  recompensas: Recompensa[]
   activo: boolean
   es_demo: boolean
 }
@@ -64,6 +77,7 @@ export interface TarjetaCliente {
   meta_sellos: number
   premio: string
   premio_disponible: boolean
+  recompensas: RecompensaTarjeta[]
   canjes_total: number
 }
 
@@ -89,6 +103,7 @@ export interface EstadoPanel {
   es_demo: boolean
   meta_sellos: number
   premio: string
+  recompensas: Recompensa[]
   horas_entre_sellos: number
   usuario: { email: string; rol: 'dueno' | 'cajero' }
   pagado_hasta: string | null

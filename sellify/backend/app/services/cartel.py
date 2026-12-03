@@ -1,4 +1,4 @@
-"""Cartel imprimible para el mostrador: nombre, premio y QR del negocio (PNG + PDF)."""
+"""Cartel imprimible para el mostrador: nombre, recompensas y QR del negocio (PNG + PDF)."""
 
 from pathlib import Path
 
@@ -6,6 +6,7 @@ import qrcode
 from PIL import Image, ImageColor, ImageDraw, ImageFont
 
 from app.models import Negocio
+from app.services import recompensas
 
 ANCHO, ALTO = 1240, 1748  # A5 a 150 dpi
 
@@ -56,16 +57,26 @@ def generar(negocio: Negocio, url: str, carpeta: Path) -> tuple[Path, Path]:
     d.rectangle([0, 0, ANCHO, 260], fill=primario)
     _centrado(d, 80, negocio.nombre, _fuente(86), (255, 255, 255))
 
-    y = _centrado(d, 320, "Junta sellos y gana", _fuente(54), texto)
-    y = _centrado(d, y + 10, negocio.premio, _fuente(72), primario)
-    _centrado(d, y + 10, f"al completar {negocio.meta_sellos} sellos", _fuente(44), texto)
+    lista = recompensas.lista(negocio)
+    y = _centrado(d, 300, "Junta sellos y gana", _fuente(54), texto)
+    if len(lista) == 1:
+        y = _centrado(d, y + 10, negocio.premio, _fuente(72), primario)
+        _centrado(d, y + 10, f"al completar {negocio.meta_sellos} sellos", _fuente(44), texto)
+    else:
+        # Una línea por premio; con más premios, letra más chica para no invadir el QR (empieza en y=760).
+        tamano = {2: 52, 3: 46, 4: 40}.get(len(lista), 34)
+        y += 10
+        for r in lista:
+            linea = f"{r['sellos']} sellos → {r['premio']}"
+            y = _centrado(d, y, linea, _fuente(tamano + (8 if r is lista[-1] else 0)), primario if r is lista[-1] else texto)
 
     qr = qrcode.QRCode(border=2, error_correction=qrcode.constants.ERROR_CORRECT_M)
     qr.add_data(url)
     qr.make(fit=True)
     # Módulos de tamaño entero (sin reescalar) para que cada cuadro mida igual.
     qr.box_size = 760 // (qr.modules_count + 2 * qr.border)
-    qr_img = qr.make_image(fill_color=primario, back_color="white").convert("RGB")
+    # Siempre negro sobre blanco: un QR de color falla en cámaras baratas.
+    qr_img = qr.make_image(fill_color="black", back_color="white").convert("RGB")
     lado = qr_img.size[0]
     img.paste(qr_img, ((ANCHO - lado) // 2, 760 + (760 - lado) // 2))
 

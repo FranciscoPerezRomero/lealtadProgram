@@ -18,5 +18,6 @@ class Movimiento(Base):
     negocio_id: Mapped[int] = mapped_column(ForeignKey("negocios.id"))
     tipo: Mapped[str] = mapped_column(Text)
     cantidad: Mapped[int] = mapped_column(Integer)
+    premio: Mapped[str | None] = mapped_column(Text)  # en canjes: qué se entregó
     tendero_id: Mapped[int | None] = mapped_column(ForeignKey("usuarios_tendero.id"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

@@ -22,7 +22,7 @@ from app.core.database import SessionLocal, engine
 from app.core.security import hashear
 from app.models import Cliente, Negocio, UsuarioTendero
 from app.models.negocio import SLUG_REGEX
-from app.services import cartel
+from app.services import cartel, recompensas
 
 DIAS_GRACIA = 7
 DEMO_CAJERO = ("cajero@demo.mx", "demo1234")  # se publican en la landing
@@ -78,14 +78,16 @@ async def crear_negocio(a: argparse.Namespace) -> None:
         }.items()
         if v
     }
+    try:
+        lista = recompensas.validar([*a.intermedio, {"sellos": a.meta, "premio": a.premio}])
+    except ValueError as e:
+        sys.exit(f"✗ Recompensas inválidas: {e}")
     legales = {k: v for k, v in {"responsable": a.responsable, "domicilio": a.domicilio, "contacto": a.contacto}.items() if v}
     pass_dueno = _password()
     async with SessionLocal() as s:
         n = Negocio(
             slug=a.slug,
             nombre=a.nombre,
-            premio=a.premio,
-            meta_sellos=a.meta,
             horas_entre_sellos=0 if a.demo else a.horas,
             plan=a.plan,
             tema=tema,
@@ -93,6 +95,7 @@ async def crear_negocio(a: argparse.Namespace) -> None:
             pagado_hasta=a.pagado_hasta,
             es_demo=a.demo,
         )
+        recompensas.aplicar(n, lista)
         s.add(n)
         try:
             await s.flush()
@@ -241,6 +244,13 @@ def _fecha(v: str) -> date:
         raise argparse.ArgumentTypeError("usa el formato AAAA-MM-DD") from None
 
 
+def _intermedio(v: str) -> dict[str, object]:
+    sellos, _, premio = v.partition(":")
+    if not sellos.strip().isdigit() or not premio.strip():
+        raise argparse.ArgumentTypeError('usa el formato SELLOS:PREMIO, ej. "2:1 sticker"')
+    return {"sellos": int(sellos), "premio": premio.strip()}
+
+
 def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="sellify", description="Administración de Sellify")
     sub = p.add_subparsers(dest="comando", required=True)
@@ -251,6 +261,10 @@ def _parser() -> argparse.ArgumentParser:
     c.add_argument("--premio", required=True, help='ej. "1 café gratis"')
     c.add_argument("--email-dueno", required=True)
     c.add_argument("--meta", type=int, default=10, help="sellos para el premio (default 10)")
+    c.add_argument(
+        "--intermedio", action="append", type=_intermedio, default=[], metavar="SELLOS:PREMIO",
+        help='premio antes de la meta, repetible: --intermedio "2:1 sticker"',
+    )
     c.add_argument("--horas", type=int, default=4, help="horas mínimas entre sellos (default 4)")
     c.add_argument("--plan", choices=["basico", "pro", "premium"], default="basico")
     c.add_argument("--pagado-hasta", type=_fecha)

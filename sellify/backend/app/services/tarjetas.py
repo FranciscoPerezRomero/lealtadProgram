@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models import Cliente, Negocio, Tarjeta
+from app.services import recompensas
 from app.services.telefono import enmascarar
 
 
@@ -59,7 +60,8 @@ def vista_cliente(tc: TarjetaCompleta, negocio: Negocio) -> dict[str, Any]:
         "sellos": t.sellos,
         "meta_sellos": negocio.meta_sellos,
         "premio": negocio.premio,
-        "premio_disponible": t.sellos >= negocio.meta_sellos,
+        "premio_disponible": t.sellos >= negocio.meta_sellos,  # la meta (compatibilidad)
+        "recompensas": recompensas.con_estado(negocio, t),
         "canjes_total": t.canjes_total,
     }
 
@@ -75,7 +77,8 @@ def vista_panel(tc: TarjetaCompleta, negocio: Negocio) -> dict[str, Any]:
         "sellos": t.sellos,
         "meta_sellos": negocio.meta_sellos,
         "premio": negocio.premio,
-        "premio_disponible": t.sellos >= negocio.meta_sellos,
+        "premio_disponible": t.sellos >= negocio.meta_sellos,  # la meta (compatibilidad)
+        "recompensas": recompensas.con_estado(negocio, t),
         "canjes_total": t.canjes_total,
         "ultimo_sello_at": t.ultimo_sello_at,
         "proximo_sello_at": proximo,

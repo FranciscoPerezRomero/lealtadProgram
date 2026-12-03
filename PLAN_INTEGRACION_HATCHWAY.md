@@ -228,6 +228,16 @@ ven su tarjeta pero el panel no da sellos.
 4. Errores de auth: `401 token_invalido`, `503 admin_deshabilitada`. Nginx bloquea con `404`, no `403`.
 5. Ya no hay endpoints de cartel (el QR/cartel es de Hatchway, C.3).
 
+### Cambios v1.2 (implementado, 2026-12-03): varias recompensas
+
+- `Negocio.recompensas`: siempre presente, `[{sellos, premio}]` ordenada; la **última** es la meta
+  (`meta_sellos` y `premio` siguen existiendo y valen lo mismo que la última).
+- `POST /negocios` y `PATCH`: aceptan `recompensas` (1–5, sellos 1–50 estrictamente crecientes, premio
+  1–80 caracteres). En el `PATCH` **reemplaza** la lista. Mandarla junto con `premio` o `meta_sellos` → `422`.
+- El formato viejo (`premio` + `meta_sellos`) sigue funcionando = una sola recompensa.
+- `PATCH {"meta_sellos": n}` con un premio intermedio ≥ n → `422 datos_invalidos`.
+- `metricas.canjes_30d` cuenta también los premios intermedios.
+
 ### Configuración en el VPS
 
 - Sellify: `SELLIFY_ADMIN_TOKEN=<openssl rand -hex 32>` en `/srv/sellify/backend/.env`.
@@ -238,6 +248,9 @@ ven su tarjeta pero el panel no da sellos.
 ---
 
 ## Fase C — Módulo "Sellos" en Hatchway
+
+> **⚠️ Reemplazada por [`FASE_C.md`](FASE_C.md) (2026-12-02):** agrega varias recompensas por negocio y el
+> contrato v1.2. Lo de abajo queda solo como historial; si hay diferencias, manda `FASE_C.md`.
 
 ### C.1 Backend de Hatchway
 

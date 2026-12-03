@@ -15,7 +15,7 @@ from typing import Annotated, Any, Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, Header
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import func, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -26,7 +26,7 @@ from app.core.errores import error
 from app.core.security import hashear
 from app.models import Negocio, UsuarioTendero
 from app.models.negocio import SLUG_REGEX
-from app.services import certificados
+from app.services import certificados, recompensas
 
 log = logging.getLogger("sellify.admin")
 
@@ -73,13 +73,33 @@ class DatosLegales(BaseModel):
 Plan = Literal["basico", "pro", "premium"]
 
 
+class Recompensa(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    sellos: int = Field(ge=1, le=recompensas.MAX_SELLOS)
+    premio: str = Field(min_length=1, max_length=recompensas.MAX_PREMIO)
+
+
+Recompensas = Annotated[list[Recompensa], Field(min_length=1, max_length=recompensas.MAX_RECOMPENSAS)]
+
+
+def _validar_recompensas(r: list[Recompensa] | None, premio: str | None, meta: int | None) -> None:
+    if r is None:
+        return
+    if premio is not None or meta is not None:
+        raise ValueError("manda `recompensas` o `premio`/`meta_sellos`, no ambos")
+    recompensas.validar([x.model_dump() for x in r])
+
+
 class NegocioCrear(BaseModel):
     model_config = ConfigDict(extra="forbid")
     slug: str = Field(max_length=42)
     nombre: str = Field(min_length=1, max_length=120)
-    premio: str = Field(min_length=1, max_length=120)
+    # Formato viejo (una sola recompensa): premio + meta_sellos (10 si no se manda).
+    premio: str | None = Field(default=None, min_length=1, max_length=120)
+    meta_sellos: int | None = Field(default=None, ge=1, le=50)
+    # Formato v1.2: lista completa; la última es la meta.
+    recompensas: Recompensas | None = None
     email_dueno: Email
-    meta_sellos: int = Field(default=10, ge=1, le=50)
     horas_entre_sellos: int = Field(default=4, ge=0, le=168)
     plan: Plan = "basico"
     pagado_hasta: date | None = None
@@ -93,6 +113,18 @@ class NegocioCrear(BaseModel):
             raise ValueError("slug inválido")
         return v
 
+    @model_validator(mode="after")
+    def _premios(self) -> "NegocioCrear":
+        _validar_recompensas(self.recompensas, self.premio, self.meta_sellos)
+        if self.recompensas is None and self.premio is None:
+            raise ValueError("falta `recompensas` o `premio`")
+        return self
+
+    def lista_recompensas(self) -> list[dict[str, Any]]:
+        if self.recompensas is not None:
+            return recompensas.validar([x.model_dump() for x in self.recompensas])
+        return [{"sellos": self.meta_sellos or 10, "premio": self.premio}]
+
 
 class NegocioEditar(BaseModel):
     """Edición parcial. `pagado_hasta` aquí SÍ puede bajar (para corregir errores)."""
@@ -101,11 +133,17 @@ class NegocioEditar(BaseModel):
     nombre: str | None = Field(default=None, min_length=1, max_length=120)
     premio: str | None = Field(default=None, min_length=1, max_length=120)
     meta_sellos: int | None = Field(default=None, ge=1, le=50)
+    recompensas: Recompensas | None = None  # reemplaza la lista completa
     horas_entre_sellos: int | None = Field(default=None, ge=0, le=168)
     plan: Plan | None = None
     pagado_hasta: date | None = None
     tema: Tema | None = None
     datos_legales: DatosLegales | None = None
+
+    @model_validator(mode="after")
+    def _premios(self) -> "NegocioEditar":
+        _validar_recompensas(self.recompensas, self.premio, self.meta_sellos)
+        return self
 
 
 class PagoIn(BaseModel):
@@ -177,6 +215,7 @@ def _vista(n: Negocio, metricas: dict[str, int], hoy: date) -> dict[str, Any]:
         "estado": _estado(n, hoy),
         "premio": n.premio,
         "meta_sellos": n.meta_sellos,
+        "recompensas": recompensas.lista(n),
         "horas_entre_sellos": n.horas_entre_sellos,
         "tema": n.tema or {},
         "datos_legales": n.datos_legales or {},
@@ -232,14 +271,13 @@ async def crear(datos: NegocioCrear, session: SessionDep) -> dict[str, Any]:
     n = Negocio(
         slug=datos.slug,
         nombre=datos.nombre,
-        premio=datos.premio,
-        meta_sellos=datos.meta_sellos,
         horas_entre_sellos=datos.horas_entre_sellos,
         plan=datos.plan,
         pagado_hasta=datos.pagado_hasta,
         tema=_limpio(datos.tema),
         datos_legales=_limpio(datos.datos_legales),
     )
+    recompensas.aplicar(n, datos.lista_recompensas())
     session.add(n)
     try:
         await session.flush()
@@ -256,6 +294,11 @@ async def crear(datos: NegocioCrear, session: SessionDep) -> dict[str, Any]:
 async def editar(slug: str, datos: NegocioEditar, session: SessionDep) -> dict[str, Any]:
     n = await _por_slug(session, slug)
     cambios = datos.model_dump(exclude_unset=True)
+    if "recompensas" in cambios:
+        cambios.pop("recompensas")
+        if datos.recompensas is None:
+            error(422, "datos_invalidos", campos=["recompensas"])
+        recompensas.aplicar(n, recompensas.validar([x.model_dump() for x in datos.recompensas]))
     for campo in ("tema", "datos_legales"):
         if campo in cambios:
             # Se fusiona con lo existente: mandar solo el color que cambió no borra el resto.
@@ -264,6 +307,9 @@ async def editar(slug: str, datos: NegocioEditar, session: SessionDep) -> dict[s
         if valor is None:
             error(422, "datos_invalidos", campos=[campo])
         setattr(n, campo, valor)
+    # Cambiar solo la meta no puede dejar un premio intermedio en o después de ella.
+    if any(r["sellos"] >= n.meta_sellos for r in n.premios_intermedios or []):
+        error(422, "datos_invalidos", campos=["meta_sellos"])
     await session.commit()
     return await _responder(session, n)
 

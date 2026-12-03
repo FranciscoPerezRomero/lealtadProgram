@@ -521,7 +521,7 @@ sellify/
 ## ❓ Pendientes por definir
 
 - [ ] Destino gratuito para la copia de respaldos fuera del VPS
-- [ ] ¿Más de un premio por negocio? (MVP: uno solo)
+- [x] Varios premios por negocio (escalera: intermedios sin descontar sellos + meta), hasta 5
 - [ ] Texto base del aviso de privacidad (revisar con alguien de confianza)
 
 ---

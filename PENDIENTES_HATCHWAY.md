@@ -10,9 +10,9 @@
 
 | Fase | Estado en el repo | Estado en producción | Siguiente paso |
 |---|---|---|---|
-| **A** Seguridad (API key) | ✅ Hecha (commit `22362b7`) | ❌ **No desplegada** | **1. Desplegar YA** |
+| **A** Seguridad (API key) | ✅ Hecha (commit `22362b7`) | ✅ Verificada 2026-12-02 | Quitar `client_id`/`requirements` de `/api/projects/` |
 | **B** API admin de Sellify | ✅ Hecha (repo Sellify) | ⏳ Pendiente de desplegar | Contrato final: plan v1.1 |
-| **C** Módulo "Sellos" | ❌ No iniciada | — | 3. Empezar por C.3 y C.1 con stub |
+| **C** Módulo "Sellos" | ❌ No iniciada | — | **Seguir [`FASE_C.md`](FASE_C.md)** (v2, varias recompensas) |
 | **D** Reportes | ❌ No iniciada | — | 4. Después de C |
 
 ---

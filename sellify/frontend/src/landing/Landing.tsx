@@ -73,7 +73,7 @@ export default function Landing() {
         <h2 className="l-titulo">Hecho para negocios de barrio</h2>
         <ul className="l-ventajas">
           <li><b>Nada que instalar</b>Funciona en cualquier celular con cámara, también con señal débil.</li>
-          <li><b>Con tu marca</b>Tu logo, tus colores, tu premio. Tus clientes ven tu negocio, no el nuestro.</li>
+          <li><b>Con tu marca</b>Tu logo, tus colores y tus premios, incluso premios en el camino. Tus clientes ven tu negocio, no el nuestro.</li>
           <li><b>Sin trampas</b>Cada cliente tiene un PIN, y un límite de tiempo evita sellos repetidos en la misma visita.</li>
           <li><b>Sabes cómo vas</b>Ve cuántos sellos y premios diste hoy y cuántos clientes nuevos llegaron.</li>
         </ul>
