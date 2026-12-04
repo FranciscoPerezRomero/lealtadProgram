@@ -2,6 +2,8 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import App from './App'
 import { esNegocio } from './sitio'
+import './fuentes.css'
+import '@fontsource/caveat/latin-600.css'
 import './estilos.css'
 
 if (esNegocio) {

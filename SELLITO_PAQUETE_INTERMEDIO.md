@@ -28,7 +28,7 @@
 **Diseño personalizado** (ilustración o rediseño de marca): **no lo incluye ningún paquete.** Se refiere al negocio
 con una artista de confianza y se cotiza aparte.
 
-**Instalación:** el plan anterior cobraba $1,000 y $1,500. **El usuario tiene que confirmar si se mantiene.**
+**Instalación:** no se cobra (decisión del 2026-12-04). Solo la mensualidad, sin contrato forzoso.
 
 ### Diferencias con lo construido hasta hoy
 
@@ -152,7 +152,7 @@ convertirse en parte del Pro o del Premium más adelante.
 |---|---|---|---|
 | 0 | Desplegar Sellito con el logo (v1.3) | Usuario | ⏳ Pendiente |
 | 1 | C.4: logo en Hatchway | Hatchway | ⏳ En curso |
-| 2 | Confirmar el cobro de instalación y el plan de cada negocio real | Usuario | ⏳ |
+| 2 | Confirmar el plan de cada negocio real | Usuario | ⏳ |
 | 3 | **Bloque 1: paquete Pro en Sellito (v1.4)** | Sellito | Siguiente |
 | 4 | C.5: plan y sello personalizado en Hatchway | Hatchway | Después de 3 |
 | 5 | Desplegar, probar en celular y vender Pro | Usuario | Después de 3 y 4 |

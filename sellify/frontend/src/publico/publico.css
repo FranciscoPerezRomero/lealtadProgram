@@ -1,65 +1,146 @@
-.pub { max-width: 440px; margin: 0 auto; padding: 0 20px 40px; min-height: 100dvh; display: flex; flex-direction: column; }
-
-.pub-cabecera {
-  margin: 0 -20px 24px; padding: calc(28px + env(safe-area-inset-top)) 24px 32px;
-  background: var(--primario); color: var(--sobre-primario);
-  border-radius: 0 0 28px 28px; text-align: center;
+/* Tarjeta del cliente. Todo sale de las variables del tema del negocio (tema.ts):
+   aquí solo se decide la forma (toldo, calcomanía, boleto, sellos entintados), nunca el color. */
+.pub {
+  --acento: color-mix(in srgb, var(--primario) 18%, #fff);
+  --tinta: color-mix(in srgb, var(--primario) 70%, var(--texto));
+  max-width: 440px; margin: 0 auto; padding: 0 20px 40px; min-height: 100dvh;
+  display: flex; flex-direction: column;
 }
-.pub-cabecera img { width: 72px; height: 72px; object-fit: contain; border-radius: 16px; background: #fff; padding: 6px; margin-bottom: 10px; }
-.pub-cabecera h1 { margin: 0; font-size: 1.6rem; letter-spacing: -0.01em; }
-.pub-cabecera p { margin: 8px 0 0; opacity: 0.88; }
+.pub :focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; }
 
-.pub h2 { font-size: 1.3rem; margin: 0 0 6px; }
-.pub .sub { color: var(--suave); margin: 0 0 20px; line-height: 1.45; }
-.pub-pie { margin-top: auto; padding-top: 28px; text-align: center; font-size: 0.8rem; color: var(--suave); }
+/* Cabecera en forma de toldo: borde inferior ondulado. */
+.pub-cabecera {
+  --onda: 13px;
+  margin: 0 -20px 26px;
+  padding: calc(30px + env(safe-area-inset-top)) 24px calc(30px + var(--onda));
+  background: var(--primario); color: var(--sobre-primario); text-align: center;
+  -webkit-mask:
+    radial-gradient(var(--onda) at 50% 0, #000 97%, #0000) 50% 100% / calc(2 * var(--onda)) var(--onda) repeat-x,
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--onda)) no-repeat;
+  mask:
+    radial-gradient(var(--onda) at 50% 0, #000 97%, #0000) 50% 100% / calc(2 * var(--onda)) var(--onda) repeat-x,
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--onda)) no-repeat;
+}
+/* El logo va como calcomanía pegada un poco chueca. */
+.pub-cabecera img {
+  width: 84px; height: 84px; object-fit: contain; display: block; margin: 0 auto 14px;
+  padding: 8px; border-radius: 22px; background: #fff;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.18); rotate: -4deg;
+}
+.pub-cabecera h1 {
+  margin: 0; font-size: clamp(2rem, 9vw, 2.6rem); line-height: 0.95;
+  font-stretch: 75%; font-weight: 800; text-transform: uppercase; letter-spacing: -0.005em;
+  text-wrap: balance; overflow-wrap: anywhere;
+}
+.pub-cabecera p {
+  margin: 10px auto 0; max-width: 28ch;
+  font-family: var(--mano); font-weight: 600; font-size: 1.5rem; line-height: 1.1;
+}
+
+.pub h2 {
+  margin: 0 0 8px; font-size: 2rem; line-height: 0.95;
+  font-stretch: 75%; font-weight: 800; text-transform: uppercase;
+}
+.pub .sub { color: var(--suave); margin: 0 0 22px; line-height: 1.45; }
+.pub-pie {
+  margin-top: auto; padding-top: 32px;
+  display: flex; justify-content: center; gap: 14px;
+  font-size: 0.85rem; color: var(--suave);
+}
 .pub-pie a { color: var(--suave); }
 
 /* --- Tarjeta ------------------------------------------------------------- */
-.saludo { font-size: 1.15rem; margin: 0 0 16px; }
+.saludo {
+  margin: 0 0 14px; font-family: var(--mano); font-weight: 600; font-size: 1.9rem; line-height: 1;
+  rotate: -2deg; transform-origin: left;
+}
+.saludo strong { color: var(--tinta); }
+
+/* La tarjeta es un boleto: muescas a los lados y una línea punteada por dentro. */
 .sellos {
-  display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px;
-  padding: 18px; background: var(--superficie); border: 1px solid var(--linea); border-radius: var(--radio);
+  --muesca: radial-gradient(circle 12px at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat,
+            radial-gradient(circle 12px at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat;
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 11px;
+  padding: 22px 24px; border-radius: var(--radio);
+  background: #fff; color: #222;
+  outline: 2px dashed var(--linea); outline-offset: -9px;
+  -webkit-mask: var(--muesca); mask: var(--muesca);
 }
-.sello {
-  aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
-  border: 2.5px dashed var(--linea); font-size: 1.5rem; color: var(--suave);
+.sellos .sello {
+  position: relative; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center;
+  border: 2.5px dashed color-mix(in srgb, var(--texto) 22%, transparent);
+  font-size: 1rem; font-weight: 700; color: color-mix(in srgb, var(--texto) 45%, transparent);
 }
-.sello.lleno { border: 0; background: var(--primario); color: var(--sobre-primario); }
-.sello { position: relative; }
-.sello.hito:not(.lleno) { border-color: var(--primario); border-style: solid; }
-.sello .marca {
-  position: absolute; top: -6px; right: -6px; font-size: 0.8rem; line-height: 1;
-  background: var(--superficie); border-radius: 50%; padding: 3px;
+/* Sello entintado: cada uno cae con un giro distinto, como puesto a mano. */
+.sellos .sello.lleno {
+  border: 0; background: var(--primario); color: var(--sobre-primario); font-size: 1.5rem;
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--sobre-primario) 35%, transparent);
+  rotate: -5deg;
 }
-.recompensas { list-style: none; padding: 0; margin: -8px 0 22px; display: grid; gap: 6px; }
+.sellos .sello.lleno:nth-child(3n + 2) { rotate: 6deg; }
+.sellos .sello.lleno:nth-child(3n) { rotate: -1deg; }
+.sellos .sello.lleno:nth-child(4n) { rotate: 3deg; }
+.sellos .sello.hito:not(.lleno) { border-style: solid; border-color: var(--primario); color: var(--tinta); }
+.sellos .marca {
+  position: absolute; top: -7px; right: -7px; font-size: 0.78rem; line-height: 1;
+  background: #fff; border-radius: 50%; padding: 3px; rotate: 10deg;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
+}
+.sellos .sello.nuevo { animation: sellar 0.55s cubic-bezier(0.2, 1.6, 0.4, 1); }
+@keyframes sellar {
+  from { transform: scale(2.3) rotate(-25deg); opacity: 0; }
+  60% { opacity: 1; }
+  to { transform: none; opacity: 1; }
+}
+
+.progreso {
+  text-align: center; margin: 16px 0 22px;
+  font-family: var(--mano); font-weight: 600; font-size: 1.65rem; line-height: 1.05; color: var(--tinta);
+}
+
+.recompensas { list-style: none; padding: 0; margin: -6px 0 24px; display: grid; gap: 8px; }
 .recompensas li {
-  display: grid; grid-template-columns: 2.2em 1fr auto; gap: 10px; align-items: center;
-  padding: 8px 12px; border-radius: 10px; background: var(--superficie); border: 1px solid var(--linea);
+  display: grid; grid-template-columns: 2.4em 1fr auto; gap: 12px; align-items: center;
+  padding: 8px 14px 8px 8px; border-radius: 999px; background: #fff; color: #222;
+  border: 2px solid var(--linea);
 }
-.recompensas b { text-align: center; }
-.recompensas small { font-weight: 700; color: var(--primario); }
-.recompensas li.canjeado { opacity: 0.6; }
+.recompensas b {
+  display: grid; place-items: center; aspect-ratio: 1; border-radius: 50%;
+  background: var(--acento); color: #222; font-stretch: 75%; font-weight: 800; font-size: 1.1rem;
+}
+.recompensas span { font-weight: 600; }
+.recompensas small { font-family: var(--mano); font-weight: 600; font-size: 1.25rem; color: var(--tinta); }
+.recompensas li.canjeado { opacity: 0.55; }
 .recompensas li.canjeado span { text-decoration: line-through; }
-.recompensas li.disponible { border-color: var(--primario); }
-.sello.nuevo { animation: sellar 0.6s cubic-bezier(0.2, 1.6, 0.4, 1); }
-@keyframes sellar { from { transform: scale(2) rotate(-20deg); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .sello.nuevo { animation: none; } }
+.recompensas li.disponible { border-color: var(--primario); background: var(--acento); }
+.recompensas li.disponible b { background: var(--primario); color: var(--sobre-primario); }
 
-.progreso { text-align: center; margin: 14px 0 22px; font-weight: 600; }
+/* Premio listo: una calcomanía grande que late. */
 .premio {
-  text-align: center; padding: 18px; border-radius: var(--radio); margin-bottom: 22px;
+  text-align: center; padding: 18px 20px 20px; border-radius: 26px; margin: 4px 4px 24px;
   background: var(--primario); color: var(--sobre-primario);
-  animation: latir 2s ease-in-out infinite;
+  box-shadow: var(--relieve), 0 5px 0 color-mix(in srgb, var(--primario) 55%, #000);
+  rotate: -1.5deg; animation: latir 2.2s ease-in-out infinite;
 }
-.premio strong { display: block; font-size: 1.25rem; margin-bottom: 4px; }
-@keyframes latir { 50% { transform: scale(1.02); } }
-@media (prefers-reduced-motion: reduce) { .premio { animation: none; } }
+.premio strong {
+  display: block; margin-bottom: 6px; font-size: 1.7rem; line-height: 0.95;
+  font-stretch: 75%; font-weight: 800; text-transform: uppercase;
+}
+@keyframes latir { 50% { transform: scale(1.025); } }
 
-.qr { background: #fff; border-radius: var(--radio); padding: 18px; text-align: center; border: 1px solid var(--linea); color: #111; }
+.qr {
+  background: #fff; color: #111; text-align: center;
+  border-radius: var(--radio); padding: 20px 18px 16px;
+  border: 2px solid var(--canto); box-shadow: 0 5px 0 var(--canto);
+}
 .qr svg { width: 220px; height: 220px; display: block; margin: 0 auto 8px; }
-.qr p { margin: 0; font-size: 0.92rem; color: #555; }
+.qr p { margin: 0; font-family: var(--mano); font-weight: 600; font-size: 1.35rem; line-height: 1.1; color: #333; }
 
 .pausado { text-align: center; padding: 30px 10px; }
 .pausado .icono { font-size: 3rem; }
 
 .privacidad { white-space: pre-wrap; line-height: 1.6; font-size: 0.95rem; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sellos .sello.nuevo, .premio { animation: none; }
+}

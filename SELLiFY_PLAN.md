@@ -471,7 +471,7 @@ Paquetes tal como se le explicaron al vendedor (2026-12-04). Detalle y estado en
 | **Pro** | $400/mes | Todo lo básico + **premios intermedios**, **sello personalizado** (imagen PNG) y **métricas del negocio** |
 | **Premium** | $500/mes | **No se ofrece por ahora.** Decidido: Pro + promociones automáticas, métricas avanzadas y atención preferencial |
 
-**Instalación:** el plan anterior cobraba $1,000 y $1,500. Falta que el usuario confirme si se mantiene.
+**Instalación:** no se cobra (decisión del 2026-12-04). La landing lo dice: "Sin costo de instalación y sin contrato forzoso".
 
 **Proyección conservadora:**
 - 5 negocios básicos = $1,500/mes recurrente

@@ -36,6 +36,6 @@
 .conteo { font-size: 1.05rem; margin: 0 0 18px; }
 .conteo b { font-size: 1.5rem; }
 .acciones { display: grid; gap: 10px; }
-.boton.sello { background: #16a34a; min-height: 72px; font-size: 1.35rem; }
-.boton.canje { background: #d97706; min-height: 64px; }
+.boton.sello { --b: #16a34a; min-height: 72px; font-size: 1.35rem; }
+.boton.canje { --b: #d97706; min-height: 64px; }
 .pin-temporal { font-size: 2.2rem; letter-spacing: 0.3em; text-align: center; font-weight: 800; margin: 8px 0; }
