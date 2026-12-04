@@ -17,12 +17,13 @@
 | **Mensaje de bienvenida** propio | ✅ | ✅ |
 | Panel para escanear y dar sellos | ✅ | ✅ |
 | Tarjeta digital del cliente | ✅ con **sello predefinido** (★) | ✅ |
-| Premios (incluidos los intermedios) | ✅ | ✅ |
+| Un premio (la meta, p. ej. 10 sellos → 1 café) | ✅ | ✅ |
+| **Premios intermedios** (p. ej. 3 sellos → galleta, 10 → café) | — | ✅ |
 | QR impreso para caja o barra | ✅ | ✅ |
 | **Sello personalizado** (emoji o **imagen PNG**) | — | ✅ |
-| **Métricas del día** | — | ✅ |
+| **Métricas del negocio** (clientes registrados, premios entregados) | — | ✅ |
 
-**Paquete Premium ($500):** Pro + **promociones automáticas** + **métricas avanzadas** + **atención preferencial**. Se construye después del Pro (sección 4).
+**Paquete Premium ($500):** **no se ofrece por ahora**; al vendedor solo se le pasaron Básico y Pro. Su contenido ya está decidido (sección 4) y se construye cuando haya demanda.
 
 **Diseño personalizado** (ilustración o rediseño de marca): **no lo incluye ningún paquete.** Se refiere al negocio
 con una artista de confianza y se cotiza aparte.
@@ -34,7 +35,8 @@ con una artista de confianza y se cotiza aparte.
 1. **El emoji del sello** (`icono_sello`) hoy se puede poner en cualquier negocio. **Pasa a Pro**, porque es parte del sello personalizado.
 2. **Las métricas del día** ya existen en el panel del dueño (clientes nuevos, sellos y canjes de hoy, total de clientes), pero hoy las ve cualquiera. **Pasan a Pro.**
 3. **Hoy el plan no limita nada:** el campo `plan` existe pero no se usa. Este es el cambio de fondo.
-4. **El logo y el mensaje de bienvenida no cambian:** siguen siendo de Básico.
+4. **Los premios intermedios** hoy se pueden poner en cualquier negocio. **Pasan a Pro**; el Básico tiene un solo premio, la meta.
+5. **El logo y el mensaje de bienvenida no cambian:** siguen siendo de Básico.
 
 ---
 
@@ -48,19 +50,21 @@ con una artista de confianza y se cotiza aparte.
 |---|:-:|:-:|
 | `sello_personalizado` | | ✅ |
 | `metricas_dia` | | ✅ |
+| `premios_intermedios` | | ✅ |
 
 - **El negocio `demo` tiene todo**, porque sirve para vender.
 - **Si se agrega Premium, el plan `premium` incluye todo lo de Pro.**
 - **Al guardar** (API de admin): fijar una opción que el plan no incluye responde
   `422 {"codigo":"requiere_plan","funcion":"sello_personalizado","plan_minimo":"pro"}`. Aplica a:
   - fijar `tema.icono_sello`;
-  - subir la imagen del sello.
+  - subir la imagen del sello;
+  - mandar `recompensas` con más de un elemento (`"funcion":"premios_intermedios"`).
 - **Al mostrar** (tarjeta y panel): si el plan no incluye una función, Sellito **no la aplica aunque esté guardada**.
 - **Bajar de plan no borra nada:** se oculta, y al volver a subir de plan reaparece.
 - **Métricas del día:** para el Básico, el panel del dueño no las muestra y `GET /api/panel/metricas` responde `403 requiere_plan`.
 - **Campo nuevo en el `Negocio`** de la API de admin, para que Hatchway bloquee la interfaz sin repetir la tabla:
   ```jsonc
-  "funciones": { "sello_personalizado": true, "metricas_dia": true }
+  "funciones": { "sello_personalizado": true, "metricas_dia": true, "premios_intermedios": true }
   ```
 
 **Antes de desplegar:** revisar el plan de cada negocio real en Hatchway. Si alguno está como `basico` y se le puso emoji de sello, al desplegar se verá la ★. Hay que pasarlo a `pro` si eso es lo que paga.
@@ -94,6 +98,10 @@ Tiene dos modos, y la tarjeta usa el que esté puesto:
 - **El logo y el mensaje de bienvenida** siguen funcionando en Básico.
 - **El sello:** se valida y procesa igual que el logo, y la imagen gana sobre el emoji.
 - **Las métricas:** dan `403` en Básico y `200` en Pro.
+- **Los premios intermedios:**
+  - en Básico, más de una recompensa da `422`;
+  - al bajar de plan, la tarjeta solo muestra la meta y el panel no deja canjear intermedios;
+  - al subir de plan, vuelven.
 
 ---
 
@@ -104,12 +112,13 @@ Tiene dos modos, y la tarjeta usa el que esté puesto:
 2. **Sello,** bloqueado según `negocio.funciones.sello_personalizado`, con la etiqueta *"Disponible en Pro"*.
    - Elegir un emoji, subir una imagen PNG o quitarla.
    - Vista previa de un sello lleno y uno vacío.
-3. **Logo y mensaje de bienvenida:** sin bloqueo; son de Básico (C.4 sigue igual).
-4. **Errores:** `422 requiere_plan` → *"Esta opción es del paquete {plan_minimo}"*.
+3. **Editor de recompensas:** en Básico, una sola fila (la meta) y el botón "Agregar premio intermedio" bloqueado con *"Disponible en Pro"*.
+4. **Logo y mensaje de bienvenida:** sin bloqueo; son de Básico (C.4 sigue igual).
+5. **Errores:** `422 requiere_plan` → *"Esta opción es del paquete {plan_minimo}"*.
 
 ---
 
-## 4. Premium ($500): decidido 2026-12-04; se construye después del Pro
+## 4. Premium ($500): decidido, no se ofrece todavía
 
 **Incluye:** todo Pro más lo siguiente:
 

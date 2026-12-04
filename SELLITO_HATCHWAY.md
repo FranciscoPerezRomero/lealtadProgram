@@ -358,7 +358,7 @@ def borrar_logo(slug: str) -> dict:
 - texto de ayuda: *"PNG con fondo transparente, cuadrado, mínimo 512 px. Máximo 2 MB."*
 
 > **El logo es del paquete Básico:** cualquier negocio lo puede tener. El paquete Pro (v1.4) solo restringirá
-> el sello personalizado y las métricas del día. Su error será `422 requiere_plan`; conviene dejarlo preparado.
+> el sello personalizado, las métricas y los premios intermedios. Su error será `422 requiere_plan`; conviene dejarlo preparado.
 
 ### 6.4 Probar contra producción
 
@@ -397,7 +397,7 @@ Después del despliegue:
 - listas de **por vencer** y **vencidos**, para cobrar;
 - lo cobrado en el mes (pagos con `sellify_negocio_id`).
 
-**Precios de referencia:** Básico $300 y Pro $400 al mes. Premium es de $500 (detalle en [`SELLITO_PAQUETE_INTERMEDIO.md`](SELLITO_PAQUETE_INTERMEDIO.md)).
+**Precios de referencia:** Básico $300 y Pro $400 al mes. Premium ($500) no se ofrece por ahora (detalle en [`SELLITO_PAQUETE_INTERMEDIO.md`](SELLITO_PAQUETE_INTERMEDIO.md)).
 
 ---
 
@@ -409,4 +409,4 @@ Después del despliegue:
 | v1.1 | 2026-12-02 | Cambios de nombre:<br>• `tema.icono` → `icono_sello`<br>• `bienvenida` → `texto_bienvenida`<br>Novedades:<br>• certificado `ninguno`<br>• `PATCH` acepta `pagado_hasta` y fusiona<br>• errores `401` y `503`<br>• ya no hay endpoints de cartel |
 | v1.2 | 2026-12-03 | `recompensas` (varias por negocio) |
 | v1.3 | 2026-12-03 | `PUT`/`DELETE /logo` y campo `logo` |
-| v1.4 | Pendiente | Paquete Pro: restricción por plan, sello personalizado y métricas del día. Ver [`SELLITO_PAQUETE_INTERMEDIO.md`](SELLITO_PAQUETE_INTERMEDIO.md) |
+| v1.4 | Pendiente | Paquete Pro: restricción por plan, premios intermedios, sello personalizado y métricas. Ver [`SELLITO_PAQUETE_INTERMEDIO.md`](SELLITO_PAQUETE_INTERMEDIO.md) |
