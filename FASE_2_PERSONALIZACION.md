@@ -36,6 +36,58 @@ App Flutter ──multipart──► Hatchway  PUT /api/sellify/negocios/{slug}/
                            https://{slug}.sellos.plicdreft.com/logos/{slug}/{hash}.webp
 ```
 
+### 1.0 Cómo está hecho del lado de Sellito
+
+| Pieza | Archivo en `~/Projects/lealtadProgram/sellify` | Qué hace |
+|---|---|---|
+| Endpoints | `backend/app/routers/admin.py` (`subir_logo`, `borrar_logo`) | `PUT`/`DELETE /api/admin/v1/negocios/{slug}/logo` con el mismo token Bearer que el resto |
+| Procesamiento | `backend/app/services/logos.py` | Valida, optimiza, genera íconos, guarda y borra |
+| Pruebas | `backend/tests/test_logos.py` | 13 casos: sirven de ejemplo de peticiones y respuestas para el stub |
+| Tarjeta | `frontend/src/tema.ts`, `publico/Publico.tsx` | Muestra el logo y lo usa como ícono de la app |
+
+**Qué pasa en `PUT /logo`, en orden:**
+
+1. Revisa el header `Content-Type`; si no es png, jpeg ni webp, devuelve `415`.
+2. Lee el cuerpo por partes y corta en cuanto pasa de 2 MB (`413`). No confía en `Content-Length`.
+3. Abre la imagen con Pillow y valida el **formato real** (PNG, JPEG o WebP). Rechaza:
+   - las imágenes de más de 25 megapíxeles (protección contra "bombas" de descompresión);
+   - las que tienen un lado menor a 64 px;
+   - las dañadas.
+4. Normaliza: aplica la rotación EXIF de las fotos de celular, quita todos los metadatos (ubicación GPS,
+   cámara), conserva la transparencia y reduce a un máximo de 512 px por lado.
+5. Guarda tres archivos en `/srv/sellify/logos/{slug}/`:
+   - `{hash}.webp`: el logo;
+   - `{hash}-192.png` y `{hash}-512.png`: íconos cuadrados para la pantalla de inicio, con el logo al 70 % sobre
+     fondo blanco (zona segura de los íconos "maskable" de Android e iOS).
+
+   Los escribe de forma atómica: primero un archivo temporal y luego lo renombra, para que nunca se sirva uno a medias.
+6. Borra los archivos del logo anterior de ese negocio.
+7. Guarda en `negocio.tema` las claves `logo_url` e `iconos_app` (rutas relativas) y responde con el `Negocio`,
+   que incluye `logo` (URL absoluta).
+
+**Cómo llega al público:**
+- Nginx sirve `https://{slug}.sellos.plicdreft.com/logos/...` directo de disco, con 30 días de caché. Es seguro
+  porque el `{hash}` del nombre cambia con cada logo.
+- La tarjeta lo pinta en el encabezado.
+- `/api/manifest` (Android) y `apple-touch-icon` (iOS) usan los íconos.
+
+**Lo que Hatchway no tiene que hacer:**
+- redimensionar, convertir a WebP ni quitar metadatos;
+- generar íconos;
+- guardar el archivo ni su URL en su base de datos;
+- usar Cloudinary.
+
+Solo reenvía los bytes y luego lee `negocio.logo`.
+
+**Prueba manual desde el VPS** (después de desplegar). Carga el token sin mostrarlo en pantalla:
+
+```bash
+TOKEN=$(grep '^SELLIFY_ADMIN_TOKEN=' /srv/sellify/backend/.env | cut -d= -f2-)
+curl -s -X PUT -H "Authorization: Bearer $TOKEN" -H 'Content-Type: image/png' \
+  --data-binary @/ruta/al/logo.png \
+  http://127.0.0.1:8050/api/admin/v1/negocios/demo/logo | grep -o '"logo":"[^"]*"'
+```
+
 ### 1.1 Contrato de Sellito (lo que Hatchway llama)
 
 #### `PUT /negocios/{slug}/logo`: subir o reemplazar
