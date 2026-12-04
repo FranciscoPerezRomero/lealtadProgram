@@ -4,7 +4,7 @@
   y Hatchway llama directo a http://127.0.0.1:8050.
 - Autenticación: `Authorization: Bearer <SELLIFY_ADMIN_TOKEN>`.
 - No depende del Host (a diferencia del resto de la API).
-- Contrato: PLAN_INTEGRACION_HATCHWAY.md, sección "Fase B".
+- Contrato: SELLITO_HATCHWAY.md (raíz del repo), sección 4.
 """
 
 import logging

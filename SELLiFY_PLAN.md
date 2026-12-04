@@ -4,6 +4,13 @@
 > conserva solo como nombre interno: repo, usuario y servicios del VPS, base de datos, variables `SELLIFY_*` y cookies.
 > El dominio `sellos.plicdreft.com` no cambia.
 
+> **Documentos del proyecto (solo hay 3):**
+> - **`SELLiFY_PLAN.md`** (este): plan técnico, decisiones, paquetes y fases.
+> - **[`SELLITO_HATCHWAY.md`](SELLITO_HATCHWAY.md)**: todo lo que se le ha pasado al agente de Hatchway, con el contrato de la API de admin vigente.
+> - **[`SELLITO_PAQUETE_INTERMEDIO.md`](SELLITO_PAQUETE_INTERMEDIO.md)**: el siguiente paso, el paquete Pro de $400 y la preparación del Premium.
+>
+> La guía operativa del VPS sigue en `sellify/deploy/FASE0_VPS.md`.
+
 > **Tarjetas de lealtad digitales con QR para negocios locales**
 > SaaS multi-tenant. Sin app, solo web + QR impreso en el mostrador.
 > Genera ingreso recurrente desde el primer cliente.
@@ -455,15 +462,20 @@ sellify/
 
 ## 💰 Modelo de Venta
 
-| Plan | Instalación | Mensualidad | Incluye |
-|------|:-----------:|:-----------:|---------|
-| **Básico** | $1,000 MXN | $300/mes | Logo, colores, premio personalizado, QR impreso |
-| **Pro** | $1,500 MXN | $400/mes | Todo lo básico + ícono de sello, fondo, textos personalizados |
-| **Premium** | $2,500 MXN | $600/mes | Todo Pro + métricas avanzadas (+ dominio propio cuando exista Fase 4) |
+Paquetes tal como se le explicaron al vendedor (2026-12-04). Detalle y estado en
+[`SELLITO_PAQUETE_INTERMEDIO.md`](SELLITO_PAQUETE_INTERMEDIO.md).
+
+| Plan | Mensualidad | Incluye |
+|------|:-----------:|---------|
+| **Básico** | $300/mes | Página con los colores del negocio, panel para escanear, tarjeta digital con **sello predefinido**, premios, QR impreso con diseño estándar |
+| **Pro** | $400/mes | Todo lo básico + **sello personalizado** (emoji o imagen PNG), **logo**, **textos personalizados**, **métricas del día** |
+| **Premium** | $500/mes | Todo Pro + **métricas avanzadas**, **atención preferencial** y **diseño de QR para stand temático** |
+
+**Instalación:** el plan anterior cobraba $1,000, $1,500 y $2,500. Falta que el usuario confirme si se mantiene.
 
 **Proyección conservadora:**
 - 5 negocios básicos = $1,500/mes recurrente
-- 10 negocios mixtos = ~$3,500/mes recurrente
+- 10 negocios mixtos = ~$3,700/mes recurrente
 - El VPS actual soporta holgadamente decenas de negocios con los límites descritos
 
 ---
@@ -502,17 +514,18 @@ sellify/
 - [x] (adelantado a Fase 1) Métricas del día y reset de PIN para el dueño
 - [ ] Panel del dueño: cajeros, regenerar token, borrar cliente
 - [x] Subida de logo (API de admin v1.3: valida, WebP, íconos de la app); el botón va en Hatchway
-- [ ] Paquete Pro: forma del sello, logo como sello, fondo, textos (propuesta en FASE_2_PERSONALIZACION.md)
+- [ ] **Paquete Pro (v1.4):** restricción por plan, sello personalizado (emoji/PNG), textos, métricas del día solo en Pro (ver SELLITO_PAQUETE_INTERMEDIO.md)
+- [ ] Extras aprobados sin fecha: formas del sello y fondos (incl. imagen propia)
 - [x] Manifest PWA dinámico con íconos del logo (+ apple-touch-icon)
-- [x] Super admin: API de admin (`/api/admin/v1`) + cola de certificados; la interfaz es Hatchway (ver PLAN_INTEGRACION_HATCHWAY.md)
+- [x] Super admin: API de admin (`/api/admin/v1`) + cola de certificados; la interfaz es Hatchway (ver SELLITO_HATCHWAY.md)
 - [x] Desplegar la API de admin en el VPS (FASE0_VPS.md, sección 10)
 
-### Fase 3 — Métricas (1 semana)
-- [ ] Resumen semanal/mensual, clientes recurrentes
+### Fase 3 — Métricas avanzadas: paquete Premium (2–3 días)
+- [ ] Últimos 30 días, nuevos vs. recurrentes, horas pico, premios por tipo, clientes inactivos
 - [ ] Exportar CSV de clientes
 
 ### Fase 4 — Escala (cuando haya demanda/presupuesto)
-- [ ] Dominio propio de Sellify y dominio propio por negocio (Premium)
+- [ ] Dominio propio de Sellify y dominio propio por negocio
 - [ ] Google Wallet (y Apple Wallet si hay demanda)
 - [ ] Notificaciones WhatsApp al llegar al premio
 - [ ] Caducidad de sellos por inactividad (configurable)

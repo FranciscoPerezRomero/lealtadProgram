@@ -1,4 +1,4 @@
-"""API de administración que usa Hatchway (contrato: PLAN_INTEGRACION_HATCHWAY.md, Fase B)."""
+"""API de administración que usa Hatchway (contrato: SELLITO_HATCHWAY.md, sección 4)."""
 
 from collections.abc import AsyncIterator
 from datetime import date, timedelta
