@@ -238,6 +238,12 @@ ven su tarjeta pero el panel no da sellos.
 - `PATCH {"meta_sellos": n}` con un premio intermedio ≥ n → `422 datos_invalidos`.
 - `metricas.canjes_30d` cuenta también los premios intermedios.
 
+### Cambios v1.3 (implementado, 2026-12-03): logo
+
+`PUT /negocios/{slug}/logo` (cuerpo = imagen PNG/JPEG/WebP, máx. 2 MB), `DELETE /negocios/{slug}/logo` y
+campo `logo` (URL absoluta o null) en el objeto `Negocio`. Detalle y errores: [`FASE_2_PERSONALIZACION.md`](FASE_2_PERSONALIZACION.md).
+Sin Cloudinary: el logo vive en el VPS dentro de Sellito.
+
 ### Configuración en el VPS
 
 - Sellify: `SELLIFY_ADMIN_TOKEN=<openssl rand -hex 32>` en `/srv/sellify/backend/.env`.

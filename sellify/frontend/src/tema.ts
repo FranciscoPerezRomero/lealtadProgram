@@ -22,4 +22,8 @@ export function aplicarTema(tema: Tema): void {
   raiz.setProperty('--fondo', tema.color_secundario ?? '#f8f5f0')
   raiz.setProperty('--texto', tema.color_texto ?? '#1c1917')
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', primario)
+  // iOS toma el ícono de "Agregar a inicio" de apple-touch-icon, no del manifest.
+  const icono = tema.iconos_app?.['192']
+  if (icono) document.querySelector('link[rel="apple-touch-icon"]')?.setAttribute('href', icono)
+  if (tema.logo_url) document.querySelector('link[rel="icon"]')?.setAttribute('href', tema.logo_url)
 }

@@ -25,6 +25,8 @@ install -o root -g root -m 0755 "$APP/deploy/certificados.sh" /usr/local/sbin/se
 install -d -o root -g sellify -m 0750 "$APP/certificados"
 install -d -o sellify -g sellify -m 0750 "$APP/certificados/pendientes"
 install -d -o root -g sellify -m 0750 "$APP/certificados/estado"
+# Logos: los escribe la API (sellify) y los lee Nginx (www-data) → 0755 / archivos 0644.
+install -d -o sellify -g sellify -m 0755 "$APP/logos"
 install -o root -g root -m 0644 "$APP"/deploy/systemd/sellify-certificados.{path,service} /etc/systemd/system/
 install -o root -g root -m 0644 "$APP/deploy/systemd/sellify-api.service" /etc/systemd/system/
 systemctl daemon-reload

@@ -46,6 +46,7 @@ export interface Tema {
   icono_sello?: string
   texto_bienvenida?: string
   logo_url?: string
+  iconos_app?: { '192': string; '512': string }
 }
 
 export interface Recompensa {

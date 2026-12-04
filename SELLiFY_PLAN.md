@@ -501,8 +501,9 @@ sellify/
 ### Fase 2 — Autogestión (1–2 semanas)
 - [x] (adelantado a Fase 1) Métricas del día y reset de PIN para el dueño
 - [ ] Panel del dueño: cajeros, regenerar token, borrar cliente
-- [ ] Editor de tema con vista previa + subida de logo
-- [ ] Manifest PWA dinámico con íconos del logo
+- [x] Subida de logo (API de admin v1.3: valida, WebP, íconos de la app); el botón va en Hatchway
+- [ ] Paquete Pro: forma del sello, logo como sello, fondo, textos (propuesta en FASE_2_PERSONALIZACION.md)
+- [x] Manifest PWA dinámico con íconos del logo (+ apple-touch-icon)
 - [x] Super admin: API de admin (`/api/admin/v1`) + cola de certificados; la interfaz es Hatchway (ver PLAN_INTEGRACION_HATCHWAY.md)
 - [x] Desplegar la API de admin en el VPS (FASE0_VPS.md, sección 10)
 

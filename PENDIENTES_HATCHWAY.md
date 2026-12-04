@@ -13,6 +13,7 @@
 | **A** Seguridad (API key) | ✅ Hecha (commit `22362b7`) | ✅ Verificada 2026-12-02 | Quitar `client_id`/`requirements` de `/api/projects/` |
 | **B** API admin de Sellify (+B.2 recompensas) | ✅ Hecha | ✅ En producción 2026-12-03, probada en celular | Contrato **v1.2** (plan, "Cambios v1.2") |
 | **C** Módulo "Sellos" | ❌ No iniciada | — | **Seguir [`FASE_C.md`](FASE_C.md)** (v2, varias recompensas) |
+| **C.4** Logo del negocio | ❌ No iniciada | — | **Seguir [`FASE_2_PERSONALIZACION.md`](FASE_2_PERSONALIZACION.md)** (sin Cloudinary) |
 | **D** Reportes | ❌ No iniciada | — | 4. Después de C |
 
 ---

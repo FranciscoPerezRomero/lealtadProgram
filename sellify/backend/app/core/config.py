@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     # Cola de certificados HTTPS: la API deja pedidos en pendientes/, un servicio
     # root (sellify-certificados.path) corre certbot y escribe el resultado en estado/.
     dir_certificados: str = "/srv/sellify/certificados"
+    # Logos de los negocios (los sirve Nginx en /logos/). Ver app/services/logos.py.
+    dir_logos: str = "/srv/sellify/logos"
 
     # Cookies con flag Secure; desactivar solo en desarrollo local sin HTTPS.
     cookies_seguras: bool = True

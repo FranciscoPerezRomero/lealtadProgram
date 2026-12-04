@@ -162,6 +162,7 @@ async def salir(response: Response) -> None:
 @router.get("/manifest")
 async def manifest(negocio: NegocioDep) -> JSONResponse:
     tema = negocio.tema or {}
+    iconos = tema.get("iconos_app") or {}  # generados al subir el logo
     datos = {
         "name": negocio.nombre,
         "short_name": negocio.nombre[:12],
@@ -172,8 +173,8 @@ async def manifest(negocio: NegocioDep) -> JSONResponse:
         "background_color": tema.get("color_secundario", "#ffffff"),
         "theme_color": tema.get("color_primario", "#1f2937"),
         "icons": [
-            {"src": "/icon-192.png", "sizes": "192x192", "type": "image/png"},
-            {"src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
+            {"src": iconos.get("192", "/icon-192.png"), "sizes": "192x192", "type": "image/png"},
+            {"src": iconos.get("512", "/icon-512.png"), "sizes": "512x512", "type": "image/png", "purpose": "any maskable"},
         ],
     }
     return JSONResponse(datos, media_type="application/manifest+json")

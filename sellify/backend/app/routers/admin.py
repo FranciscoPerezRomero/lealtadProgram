@@ -14,7 +14,7 @@ from datetime import date, datetime
 from typing import Annotated, Any, Literal
 from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, Header
+from fastapi import APIRouter, Depends, Header, Request
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import func, select, text, update
 from sqlalchemy.exc import IntegrityError
@@ -26,7 +26,7 @@ from app.core.errores import error
 from app.core.security import hashear
 from app.models import Negocio, UsuarioTendero
 from app.models.negocio import SLUG_REGEX
-from app.services import certificados, recompensas
+from app.services import certificados, logos, recompensas
 
 log = logging.getLogger("sellify.admin")
 
@@ -218,6 +218,10 @@ def _vista(n: Negocio, metricas: dict[str, int], hoy: date) -> dict[str, Any]:
         "recompensas": recompensas.lista(n),
         "horas_entre_sellos": n.horas_entre_sellos,
         "tema": n.tema or {},
+        # URL absoluta del logo (para el cartel de Hatchway); null si no tiene.
+        "logo": f"https://{n.slug}.{get_settings().dominio_base}{n.tema['logo_url']}"
+        if (n.tema or {}).get("logo_url")
+        else None,
         "datos_legales": n.datos_legales or {},
         "certificado": certificados.estado(n.slug),
         "es_demo": n.es_demo,
@@ -381,4 +385,45 @@ async def reset_password(slug: str, datos: ResetIn, session: SessionDep) -> dict
 async def certificado(slug: str, session: SessionDep) -> dict[str, Any]:
     n = await _por_slug(session, slug)
     certificados.solicitar(n.slug)
+    return await _responder(session, n)
+
+
+# --- Logo ---------------------------------------------------------------------
+
+
+async def _leer_cuerpo(request: Request) -> bytes:
+    """Lee el cuerpo con tope: no confía en Content-Length."""
+    datos = bytearray()
+    async for parte in request.stream():
+        datos += parte
+        if len(datos) > logos.MAX_BYTES:
+            error(413, "logo_muy_grande", max_bytes=logos.MAX_BYTES)
+    return bytes(datos)
+
+
+@router.put("/negocios/{slug}/logo")
+async def subir_logo(slug: str, request: Request, session: SessionDep) -> dict[str, Any]:
+    """Cuerpo = la imagen tal cual (no formulario). Content-Type: image/png, image/jpeg o image/webp."""
+    n = await _por_slug(session, slug)
+    tipo = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if tipo not in logos.TIPOS:
+        error(415, "logo_formato_no_soportado", aceptados=sorted(logos.TIPOS))
+    datos = await _leer_cuerpo(request)
+    try:
+        img = logos.procesar(datos)
+    except logos.LogoInvalido as e:
+        error(413 if e.codigo == "logo_muy_grande" else 422, e.codigo)
+    claves = logos.guardar(n.slug, img, "#ffffff")
+    n.tema = {**(n.tema or {}), **claves}
+    await session.commit()
+    log.info("logo actualizado: %s", slug)
+    return await _responder(session, n)
+
+
+@router.delete("/negocios/{slug}/logo")
+async def borrar_logo(slug: str, session: SessionDep) -> dict[str, Any]:
+    n = await _por_slug(session, slug)
+    n.tema = {k: v for k, v in (n.tema or {}).items() if k not in ("logo_url", "iconos_app")}
+    await session.commit()
+    logos.borrar(n.slug)
     return await _responder(session, n)
