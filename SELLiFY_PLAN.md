@@ -467,15 +467,15 @@ Paquetes tal como se le explicaron al vendedor (2026-12-04). Detalle y estado en
 
 | Plan | Mensualidad | Incluye |
 |------|:-----------:|---------|
-| **Básico** | $300/mes | Página con los colores del negocio, panel para escanear, tarjeta digital con **sello predefinido**, premios, QR impreso con diseño estándar |
-| **Pro** | $400/mes | Todo lo básico + **sello personalizado** (emoji o imagen PNG), **logo**, **textos personalizados**, **métricas del día** |
-| **Premium** | $500/mes | Todo Pro + **métricas avanzadas**, **atención preferencial** y **diseño de QR para stand temático** |
+| **Básico** | $300/mes | Página con los colores del negocio, **logo**, **mensaje de bienvenida**, panel para escanear, tarjeta digital con **sello predefinido**, premios, QR impreso |
+| **Pro** | $400/mes | Todo lo básico + **sello personalizado** (emoji o imagen PNG) y **métricas del día** |
+| **Premium** | $500/mes | **En decisión.** Opciones de solo software en SELLITO_PAQUETE_INTERMEDIO.md. El diseño personalizado no se incluye: se refiere a una artista |
 
-**Instalación:** el plan anterior cobraba $1,000, $1,500 y $2,500. Falta que el usuario confirme si se mantiene.
+**Instalación:** el plan anterior cobraba $1,000 y $1,500. Falta que el usuario confirme si se mantiene.
 
 **Proyección conservadora:**
 - 5 negocios básicos = $1,500/mes recurrente
-- 10 negocios mixtos = ~$3,700/mes recurrente
+- 10 negocios mixtos (6 básicos y 4 Pro) = $3,400/mes recurrente
 - El VPS actual soporta holgadamente decenas de negocios con los límites descritos
 
 ---
@@ -514,13 +514,13 @@ Paquetes tal como se le explicaron al vendedor (2026-12-04). Detalle y estado en
 - [x] (adelantado a Fase 1) Métricas del día y reset de PIN para el dueño
 - [ ] Panel del dueño: cajeros, regenerar token, borrar cliente
 - [x] Subida de logo (API de admin v1.3: valida, WebP, íconos de la app); el botón va en Hatchway
-- [ ] **Paquete Pro (v1.4):** restricción por plan, sello personalizado (emoji/PNG), textos, métricas del día solo en Pro (ver SELLITO_PAQUETE_INTERMEDIO.md)
+- [ ] **Paquete Pro (v1.4):** restricción por plan, sello personalizado (emoji/PNG) y métricas del día solo en Pro (ver SELLITO_PAQUETE_INTERMEDIO.md)
 - [ ] Extras aprobados sin fecha: formas del sello y fondos (incl. imagen propia)
 - [x] Manifest PWA dinámico con íconos del logo (+ apple-touch-icon)
 - [x] Super admin: API de admin (`/api/admin/v1`) + cola de certificados; la interfaz es Hatchway (ver SELLITO_HATCHWAY.md)
 - [x] Desplegar la API de admin en el VPS (FASE0_VPS.md, sección 10)
 
-### Fase 3 — Métricas avanzadas: paquete Premium (2–3 días)
+### Fase 3 — Paquete Premium (en decisión; ver SELLITO_PAQUETE_INTERMEDIO.md, sección 4)
 - [ ] Últimos 30 días, nuevos vs. recurrentes, horas pico, premios por tipo, clientes inactivos
 - [ ] Exportar CSV de clientes
 
