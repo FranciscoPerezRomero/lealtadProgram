@@ -22,7 +22,7 @@
 | **Sello personalizado** (emoji o **imagen PNG**) | — | ✅ |
 | **Métricas del día** | — | ✅ |
 
-**Paquete Premium ($500):** está **en decisión** (sección 4). Mientras tanto se vende con 2 paquetes.
+**Paquete Premium ($500):** Pro + **promociones automáticas** + **métricas avanzadas** + **atención preferencial**. Se construye después del Pro (sección 4).
 
 **Diseño personalizado** (ilustración o rediseño de marca): **no lo incluye ningún paquete.** Se refiere al negocio
 con una artista de confianza y se cotiza aparte.
@@ -109,25 +109,25 @@ Tiene dos modos, y la tarjeta usa el que esté puesto:
 
 ---
 
-## 4. Premium ($500): en decisión
+## 4. Premium ($500): decidido 2026-12-04; se construye después del Pro
 
-**Lo que queda descartado:** el diseño a mano o rediseño de marca. Cuesta más de lo que se cobra (una ilustración
-cuesta ~$600) y no escala. Se ofrece aparte, refiriendo a la artista.
+**Incluye:** todo Pro más lo siguiente:
 
-**Opciones que son puro software** (se construyen una vez y no cuestan más por negocio). Están en evaluación con el
-usuario:
+| Función | Qué es | Estimado |
+|---|---|---|
+| **Promociones automáticas** | Doble sello en días u horas elegidos (p. ej. martes o de 3 a 5 pm), sello de regalo al registrarse y premio de cumpleaños (pide la fecha al registrarse; es opcional para el cliente) | 1.5–2 días |
+| **Métricas avanzadas** | Últimos 30 días, clientes nuevos contra recurrentes, horas pico, premios por tipo, clientes que dejaron de venir | 2–3 días |
+| **Atención preferencial** | Servicio, no software (p. ej. WhatsApp directo con respuesta el mismo día). El usuario define el alcance | — |
 
-| Opción | Qué es | Costo de operar | Estimado |
-|---|---|---|---|
-| **Promociones automáticas** | Doble sello en días u horas flojas, sello de regalo al registrarse, premio de cumpleaños | $0 | 1.5–2 días |
-| **Avisos al celular del cliente** (notificaciones web) | El dueño manda "Hoy 2×1 en lattes" o "Te falta 1 sello"; recordatorio a clientes inactivos | $0 (sin WhatsApp ni SMS). En iPhone solo funciona si el cliente agregó la tarjeta a su pantalla de inicio | 3–4 días |
-| **Métricas avanzadas** | Últimos 30 días, clientes nuevos contra recurrentes, horas pico, premios por tipo, clientes que dejaron de venir | $0 | 2–3 días |
-| **Exportar clientes (CSV)** | La lista de sus clientes para sus propias campañas | $0 | 0.5 días |
-| **Varias sucursales** | Una sola tarjeta válida en 2 o más locales, con métricas por sucursal | $0 | 3–4 días |
+**No incluye:** el diseño a mano ni el rediseño de marca. Cuestan más de lo que se cobra (~$600 por ilustración), así que
+se refiere a una artista y se cotiza aparte.
 
-Si se aprueba, el plan `premium` incluye todo lo de Pro más lo elegido.
+**Quedan para más adelante** (sin fecha), por si algún cliente los pide:
+- avisos al celular (notificaciones web, de 3 a 4 días; en iPhone solo funcionan si el cliente agregó la tarjeta a su pantalla de inicio);
+- exportar la lista de clientes en CSV;
+- varias sucursales.
 
----
+En la tabla de funciones (2.1), `premium` agrega `promociones` y `metricas_avanzadas`.
 
 ## 5. Extras aprobados antes, sin fecha
 
@@ -143,8 +143,8 @@ convertirse en parte del Pro o del Premium más adelante.
 |---|---|---|---|
 | 0 | Desplegar Sellito con el logo (v1.3) | Usuario | ⏳ Pendiente |
 | 1 | C.4: logo en Hatchway | Hatchway | ⏳ En curso |
-| 2 | Confirmar el cobro de instalación, el plan de cada negocio real y qué hacer con Premium | Usuario | ⏳ |
+| 2 | Confirmar el cobro de instalación y el plan de cada negocio real | Usuario | ⏳ |
 | 3 | **Bloque 1: paquete Pro en Sellito (v1.4)** | Sellito | Siguiente |
 | 4 | C.5: plan y sello personalizado en Hatchway | Hatchway | Después de 3 |
 | 5 | Desplegar, probar en celular y vender Pro | Usuario | Después de 3 y 4 |
-| 6 | Premium, si se aprueba | Sellito + Hatchway | Después de 5 |
+| 6 | Premium: promociones y métricas avanzadas | Sellito + Hatchway | Después de 5 |

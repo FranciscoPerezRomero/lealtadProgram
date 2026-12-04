@@ -397,7 +397,7 @@ Después del despliegue:
 - listas de **por vencer** y **vencidos**, para cobrar;
 - lo cobrado en el mes (pagos con `sellify_negocio_id`).
 
-**Precios de referencia:** Básico $300 y Pro $400 al mes. Premium ($500) está en decisión (detalle en [`SELLITO_PAQUETE_INTERMEDIO.md`](SELLITO_PAQUETE_INTERMEDIO.md)).
+**Precios de referencia:** Básico $300 y Pro $400 al mes. Premium es de $500 (detalle en [`SELLITO_PAQUETE_INTERMEDIO.md`](SELLITO_PAQUETE_INTERMEDIO.md)).
 
 ---
 

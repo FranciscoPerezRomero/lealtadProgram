@@ -469,7 +469,7 @@ Paquetes tal como se le explicaron al vendedor (2026-12-04). Detalle y estado en
 |------|:-----------:|---------|
 | **Básico** | $300/mes | Página con los colores del negocio, **logo**, **mensaje de bienvenida**, panel para escanear, tarjeta digital con **sello predefinido**, premios, QR impreso |
 | **Pro** | $400/mes | Todo lo básico + **sello personalizado** (emoji o imagen PNG) y **métricas del día** |
-| **Premium** | $500/mes | **En decisión.** Opciones de solo software en SELLITO_PAQUETE_INTERMEDIO.md. El diseño personalizado no se incluye: se refiere a una artista |
+| **Premium** | $500/mes | Todo Pro + **promociones automáticas** (doble sello por día u hora, regalo al registrarse, cumpleaños), **métricas avanzadas** y **atención preferencial**. El diseño personalizado no se incluye: se refiere a una artista |
 
 **Instalación:** el plan anterior cobraba $1,000 y $1,500. Falta que el usuario confirme si se mantiene.
 
@@ -520,7 +520,8 @@ Paquetes tal como se le explicaron al vendedor (2026-12-04). Detalle y estado en
 - [x] Super admin: API de admin (`/api/admin/v1`) + cola de certificados; la interfaz es Hatchway (ver SELLITO_HATCHWAY.md)
 - [x] Desplegar la API de admin en el VPS (FASE0_VPS.md, sección 10)
 
-### Fase 3 — Paquete Premium (en decisión; ver SELLITO_PAQUETE_INTERMEDIO.md, sección 4)
+### Fase 3 — Paquete Premium (ver SELLITO_PAQUETE_INTERMEDIO.md, sección 4)
+- [ ] Promociones automáticas: doble sello por día u hora, sello de bienvenida, premio de cumpleaños
 - [ ] Últimos 30 días, nuevos vs. recurrentes, horas pico, premios por tipo, clientes inactivos
 - [ ] Exportar CSV de clientes
 
