@@ -1,167 +1,233 @@
 # Fase 2: personalización por paquete (logo, sello y fondo)
 
-> **Para:** el agente que trabaja en `~/Projects/hatchway`, y el usuario.
+> **Para:** el agente que trabaja en `~/Projects/hatchway`.
 > **Fecha:** 2026-12-03. **Contrato de la API de admin: v1.3**, que agrega el logo. Lo anterior (v1.2) no cambia.
 > **Marca:** todo texto visible dice **"Sellito"**.
 
 ---
 
-## 0. Por qué existe esta fase
+## 0. Estado
 
-Los paquetes que se venden ([`SELLiFY_PLAN.md`](SELLiFY_PLAN.md), "Modelo de Venta") prometen más de lo que hoy se entrega:
-
-| Paquete | Promete | Estado |
+| Parte | Sellito | Hatchway |
 |---|---|---|
-| **Básico** | Logo, colores, premio personalizado, QR impreso | **El logo está listo en Sellito (parte 1).** Falta el botón en Hatchway |
-| **Pro** | Básico + ícono de sello, fondo, textos personalizados | Propuesta en la parte 2, pendiente de que el usuario la apruebe |
-| **Premium** | Pro + métricas avanzadas | Fase 3 de Sellito (no entra aquí) |
+| **1. Logo (paquete Básico)** | ✅ **Disponible:** implementado y probado (13 pruebas, contrato v1.3) | **C.4: empezar ya.** Sección 1 |
+| **2. Paquete Pro** | Decisiones tomadas; **sin implementar** | **No empezar** hasta que se publique el contrato v1.4 |
+| **3. Premium (métricas)** | Fase 3 | Fase D |
+
+**Producción:** el logo funciona en cuanto el usuario despliegue la versión nueva de Sellito (`subir.sh` + `instalar.sh`). Hasta entonces `PUT /logo` responde `404` con `{"detail": "Not Found"}`, sin `codigo`. Para comprobarlo, la sección 1.6.
+
+**Se puede trabajar ya contra el stub** con este contrato, que no va a cambiar.
 
 ---
 
-## 1. Logo (Básico). Sellito ✅ listo; falta Hatchway
+## 1. Logo: integración a nivel API
 
-### Decisión: **no usar Cloudinary**
+**El logo se guarda en Sellito, dentro del VPS. No se usa Cloudinary ni ningún servicio externo.** Hatchway solo
+recibe el archivo desde la app de escritorio y lo reenvía a Sellito. Sellito lo valida, lo optimiza, genera los
+íconos de la app y lo publica.
 
-El logo se guarda **en el propio VPS, dentro de Sellito**, y Hatchway solo lo sube por la API de admin. Razones:
+```
+App Flutter ──multipart──► Hatchway  PUT /api/sellify/negocios/{slug}/logo
+                              │ valida tamaño y tipo, reenvía los bytes
+                              ▼
+                           Sellito   PUT http://127.0.0.1:8050/api/admin/v1/negocios/{slug}/logo
+                              │ valida contenido, WebP 512 px, íconos 192/512
+                              ▼
+                           https://{slug}.sellos.plicdreft.com/logos/{slug}/{hash}.webp
+```
 
-- **La infraestructura ya existe:** la carpeta `/srv/sellify/logos`, el permiso de escritura del servicio y Nginx sirviendo `/logos/` con caché.
-- **No agrega cuentas, llaves, límites de plan gratuito ni dependencias externas.** El presupuesto es $0 y es una cosa menos que puede fallar.
-- **Sellito procesa la imagen**, porque los íconos de la app tienen que estar en su mismo dominio. Al recibirla:
-  - la valida por su contenido;
-  - le quita los metadatos;
-  - la reduce;
-  - y genera los íconos para "Agregar a pantalla de inicio".
-
-**Hatchway no necesita Cloudinary para esto.** Si Cloudinary se usa en otras partes de Hatchway, como el portafolio, no importa: el logo de Sellito no pasa por ahí.
-
-### Contrato v1.3
+### 1.1 Contrato de Sellito (lo que Hatchway llama)
 
 #### `PUT /negocios/{slug}/logo`: subir o reemplazar
 
-- **El cuerpo es la imagen tal cual**, no un formulario multipart.
-- **Header `Content-Type`:** `image/png`, `image/jpeg` o `image/webp`.
-- **Límites:**
-  - peso máximo **2 MB**;
-  - lado mínimo **64 px**;
-  - máximo **25 megapíxeles**.
-- **Recomendado para el usuario:** PNG con fondo transparente, cuadrado, de 512 px o más.
-- **Respuesta:** `200` con el objeto `Negocio` completo.
-- **Si ya había logo,** el anterior se borra.
-
-```python
-# Hatchway (httpx síncrono)
-r = cliente.put(
-    f"/negocios/{slug}/logo",
-    content=archivo_bytes,
-    headers={"Content-Type": "image/png"},   # según la extensión elegida en file_picker
-)
-```
-
-**Errores** (formato `{"detail": {"codigo": ...}}`):
-
-| Status | `codigo` | Mensaje sugerido en la app |
-|---|---|---|
-| 415 | `logo_formato_no_soportado` | "Usa PNG, JPG o WebP" (es el caso de SVG, GIF y PDF) |
-| 422 | `logo_formato_no_soportado` | Igual. El archivo dice ser PNG pero es otro formato |
-| 422 | `logo_invalido` | "El archivo no es una imagen válida" |
-| 422 | `logo_muy_chico` | "La imagen es muy chica (mínimo 64 px)" |
-| 413 | `logo_muy_grande` | "Máximo 2 MB" |
-| 404 | `negocio_no_encontrado` | — |
+- **El cuerpo es la imagen tal cual.** **No** es un formulario multipart.
+- **Header `Content-Type`:** `image/png`, `image/jpeg` o `image/webp`. Cualquier otro valor da `415`.
+- **Límites:** máximo **2 MB**, lado mínimo **64 px**, máximo **25 megapíxeles**.
+- **Validación:** Sellito revisa el contenido real del archivo, no confía en el header. Un SVG enviado con `image/png` da `422`.
+- **Respuesta:** `200` con el objeto `Negocio` completo, igual que `GET /negocios/{slug}`. Si había un logo anterior, se borra.
 
 #### `DELETE /negocios/{slug}/logo`: quitar el logo
 
-Devuelve `200` con el `Negocio` actualizado.
+Devuelve `200` con el `Negocio`. Llamarlo sin logo no es un error.
 
-#### Cambios en el objeto `Negocio`
+#### Errores (formato `{"detail": {"codigo": ...}}`)
+
+| Status | `codigo` | Causa |
+|---|---|---|
+| 415 | `logo_formato_no_soportado` | El `Content-Type` no es png, jpeg ni webp |
+| 422 | `logo_formato_no_soportado` | El header dice imagen, pero el contenido es GIF, BMP u otro formato |
+| 422 | `logo_invalido` | No es una imagen o está dañada |
+| 422 | `logo_muy_chico` | Un lado mide menos de 64 px |
+| 413 | `logo_muy_grande` | Pesa más de 2 MB o tiene más de 25 megapíxeles |
+| 404 | `negocio_no_encontrado` | — |
+| 401 / 503 | `token_invalido` / `admin_deshabilitada` | Configuración: tratar como ya se hace (`502 "Sellify mal configurado"`) |
+
+#### Campos nuevos en el objeto `Negocio` (en **todas** las respuestas)
 
 ```jsonc
 {
   "logo": "https://cafe.sellos.plicdreft.com/logos/cafe/3f9a1c0b7d2e.webp",  // NUEVO; null si no tiene
   "tema": {
-    "logo_url": "/logos/cafe/3f9a1c0b7d2e.webp",              // relativo; lo usa la tarjeta
-    "iconos_app": { "192": "/logos/cafe/…-192.png", "512": "/logos/cafe/…-512.png" },
+    "logo_url": "/logos/cafe/3f9a1c0b7d2e.webp",                      // relativo (uso interno de Sellito)
+    "iconos_app": { "192": "/logos/cafe/3f9a1c0b7d2e-192.png", "512": "/logos/cafe/3f9a1c0b7d2e-512.png" },
     "color_primario": "#6B3A2A"
-    // ...
   }
 }
 ```
 
-- **`logo` (absoluta) es la que usa Hatchway:** para mostrarlo y para el cartel, porque `pdf` la descarga con `http`.
-- **El nombre del archivo cambia con cada logo**, así que se puede cachear sin miedo a mostrar uno viejo.
-- **`logo_url` e `iconos_app` no se pueden fijar con `PATCH`** (da `422`). Solo cambian con `PUT` o `DELETE /logo`. Al editar los colores con `PATCH`, el logo se conserva.
+- **Hatchway usa `logo`, la URL absoluta.** Las relativas de `tema` son para la tarjeta de Sellito.
+- **El nombre del archivo cambia con cada logo:** se puede cachear la imagen por URL sin riesgo de mostrar una vieja.
+- **`logo_url` e `iconos_app` no se pueden mandar en `PATCH`:** el `tema` tiene `extra="forbid"` y da `422`.
+  - Hatchway **no debe** reenviar el `tema` completo que recibió en un `PATCH`. Debe mandar solo las claves editables: colores, `icono_sello` y `texto_bienvenida`.
+  - Un `PATCH` de colores conserva el logo.
 
-### Qué ve el cliente final con el logo
+### 1.2 Cliente HTTP (`app/services/sellify.py`)
 
-- **Tarjeta:** el logo aparece en el encabezado, sobre el nombre del negocio.
-- **App en la pantalla de inicio (Android e iOS):** el ícono es el logo sobre un cuadrado blanco.
-- **Pestaña del navegador:** el logo.
+```python
+TIPOS_LOGO = {"image/png", "image/jpeg", "image/webp"}
+MAX_LOGO = 2 * 1024 * 1024
 
-### C.4: lo que tiene que hacer Hatchway
+def subir_logo(slug: str, datos: bytes, content_type: str) -> dict:
+    # Ojo: si el httpx.Client tiene "Content-Type: application/json" como header por defecto,
+    # este header lo sobrescribe para esta petición. No usar json= ni files= aquí.
+    r = cliente.put(
+        f"/negocios/{slug}/logo",
+        content=datos,
+        headers={"Content-Type": content_type},
+        timeout=30,  # el procesamiento de la imagen tarda más que una petición normal
+    )
+    return _respuesta(r)   # misma traducción de errores que el resto de llamadas
 
-1. **Cliente HTTP:**
-   - `subir_logo(slug, bytes, content_type)` → `PUT`;
-   - `borrar_logo(slug)` → `DELETE`;
-   - reenviar los errores con su `codigo`, como el resto.
-2. **Router de Hatchway:** `PUT` y `DELETE /api/sellify/negocios/{slug}/logo`, protegidos con `require_api_key`, que reenvían los bytes tal cual.
-   - Si la app manda multipart, Hatchway lo convierte a bytes antes de llamar a Sellito.
-   - Validar en Hatchway que no pase de 2 MB, para no reenviar archivos enormes.
-3. **App Flutter:**
-   - En el detalle del negocio, pestaña **Configuración**: bloque **"Logo"** con vista previa (`Image.network(negocio.logo)`), botón **"Subir logo"** (`file_picker` filtrado a png, jpg, jpeg y webp) y botón **"Quitar"** con confirmación.
-   - En el **asistente de alta**, el logo es **opcional y va después del alta**: el negocio tiene que existir antes de subirlo. En la pantalla de resultado, botón "Subir logo".
-   - Texto de ayuda: *"PNG con fondo transparente, cuadrado, mínimo 512 px. Máximo 2 MB."*
-4. **Cartel (C.3):** si `negocio.logo` no es null, ponerlo arriba del nombre. **Nunca encima del QR.**
-5. **Tests con el stub:**
-   - subida feliz;
-   - `415` y `422` reenviados con su `codigo`;
-   - archivo de más de 2 MB rechazado en Hatchway sin llamar a Sellito;
-   - borrado.
+def borrar_logo(slug: str) -> dict:
+    return _respuesta(cliente.delete(f"/negocios/{slug}/logo"))
+```
 
-**Para probar contra producción:** usa el negocio `demo` o el que ya creaste. Cuando el usuario despliegue este cambio, el logo se ve al abrir `https://<slug>.sellos.plicdreft.com`.
+### 1.3 Endpoints de Hatchway (`app/routers/sellify.py`)
+
+Los dos van protegidos con `require_api_key`, como el resto del router.
+
+**`PUT /api/sellify/negocios/{slug}/logo`**
+
+- **Entrada:** multipart con un campo `archivo`. Es lo más natural para Flutter (Dio `FormData` + `MultipartFile`). Requiere `python-multipart`; si Hatchway no lo tiene, agregarlo a `requirements.txt`.
+- **Validaciones locales antes de llamar a Sellito**, para no reenviar basura:
+  1. Determinar el tipo: primero `archivo.content_type`; si viene vacío o como `application/octet-stream`, deducirlo de la extensión (`.png`, `.jpg`, `.jpeg`, `.webp`). Si no es uno de los 3 tipos, responder `415` con `{"detail": {"codigo": "logo_formato_no_soportado"}}`.
+  2. Leer como máximo `MAX_LOGO + 1` bytes. Si se pasa, responder `413` con `{"detail": {"codigo": "logo_muy_grande"}}`, **sin llamar a Sellito**.
+- **Después:** `sellify.subir_logo(slug, datos, tipo)`.
+- **Respuesta:** igual que `GET /api/sellify/negocios/{slug}`, es decir, el `Negocio` de Sellito más los datos locales (`client`, `precio_mensual`). **No guardar nada del logo en la base de Hatchway.** Sellito es la fuente de verdad y `logo` llega en cada `GET`.
+- **Errores de Sellito:** se reenvían con el mismo status y `detail` (`413`, `415`, `422`, `404`). Si Sellito está caído, `502`.
+
+```python
+@router.put("/negocios/{slug}/logo")
+def subir_logo(slug: str, archivo: UploadFile = File(...), db: Session = Depends(get_db)):
+    tipo = _tipo_logo(archivo)                      # 415 local si no es png/jpeg/webp
+    datos = archivo.file.read(MAX_LOGO + 1)
+    if len(datos) > MAX_LOGO:
+        raise HTTPException(413, {"codigo": "logo_muy_grande"})
+    negocio = sellify.subir_logo(slug, datos, tipo)  # reenvía 4xx de Sellito tal cual
+    return _con_datos_locales(db, negocio)
+```
+
+**`DELETE /api/sellify/negocios/{slug}/logo`**
+
+Llama a `sellify.borrar_logo(slug)` y responde con el negocio y sus datos locales.
+
+### 1.4 Tests (con `respx` o `httpx.MockTransport` simulando Sellito)
+
+1. **Subida feliz.** Sellito recibe **exactamente los mismos bytes** y el `Content-Type` correcto (verificar `request.content` y `request.headers` en el mock), y la respuesta trae `logo`.
+2. **Tipo deducido de la extensión** cuando el multipart llega como `application/octet-stream`.
+3. **Archivo `.gif` o `.svg`:** `415` local, **sin** llamada a Sellito (el mock no debe recibir nada).
+4. **Archivo de 2 MB + 1 byte:** `413` local, sin llamada a Sellito.
+5. **`422 logo_invalido` de Sellito:** se reenvía con su `codigo`.
+6. **Sellito caído:** `502`.
+7. **`DELETE`:** responde con `logo: null`.
+8. **Sin API key de Hatchway:** `401`.
+
+### 1.5 Lo que la app Flutter recibe (la interfaz la diseñas tú)
+
+**Lo que la app manda y recibe:**
+
+| Acción | Llamada | Respuesta |
+|---|---|---|
+| Subir | `PUT /api/sellify/negocios/{slug}/logo`, `FormData` con `archivo` | Negocio con `logo` (URL) |
+| Quitar | `DELETE /api/sellify/negocios/{slug}/logo` | Negocio con `logo: null` |
+
+**Mensajes de error sugeridos**, según el `codigo`:
+
+| `codigo` | Mensaje |
+|---|---|
+| `logo_formato_no_soportado` | "Usa una imagen PNG, JPG o WebP" |
+| `logo_invalido` | "El archivo no es una imagen válida" |
+| `logo_muy_chico` | "La imagen es muy chica (mínimo 64 px)" |
+| `logo_muy_grande` | "La imagen pesa más de 2 MB" |
+
+**Requisitos (no de diseño):**
+- El logo se sube **después** de crear el negocio. El `slug` tiene que existir en Sellito.
+- **Vista previa:** con `negocio.logo`. Sellito lo entrega en WebP, que Flutter desktop muestra sin problema.
+- **Texto de ayuda:** *"PNG con fondo transparente, cuadrado, mínimo 512 px. Máximo 2 MB."*
+- **Cartel (C.3):** si `negocio.logo` no es null, va arriba del nombre del negocio, **nunca encima del QR ni dentro de su zona en blanco**.
+  - El paquete `pdf` no dibuja WebP directamente: descargar la imagen y decodificarla con el paquete `image` (convertir a PNG) antes de `pw.MemoryImage`.
+  - Si la descarga falla, generar el cartel sin logo; nunca debe fallar por eso.
+
+### 1.6 Probar contra producción (después de que el usuario despliegue)
+
+1. Desde la app, subir un logo al negocio de prueba.
+2. `GET /api/sellify/negocios/{slug}` debe traer `logo` con una URL `https://{slug}.sellos.plicdreft.com/logos/...`.
+3. Abrir esa URL en el navegador: debe verse el logo.
+4. Abrir `https://{slug}.sellos.plicdreft.com` en un celular: el logo aparece en el encabezado de la tarjeta.
+
+Si el paso 1 da `404` con `{"detail": "Not Found"}`, sin `codigo` (a diferencia de `negocio_no_encontrado`), la versión nueva
+de Sellito todavía no está desplegada.
 
 ---
 
-## 2. Paquete Pro: forma del sello, fondo y textos (PROPUESTA, sin implementar)
+## 2. Paquete Pro: decisiones tomadas (sin implementar)
 
-> **Hatchway no debe implementar nada de esta parte** hasta que el usuario apruebe las decisiones de la sección 2.3
-> y Sellito publique el contrato v1.4.
+> **Hatchway: no implementar nada de esta parte todavía.** El agente de Sellito publicará el contrato **v1.4**
+> cuando el backend esté listo. Los nombres de campos de abajo son tentativos.
 
-### 2.1 Qué incluiría
+### 2.1 Decisiones del usuario (2026-12-03)
 
-**Forma del sello (`tema.forma_sello`):** `circulo` (por defecto), `cuadrado` (redondeado), `estrella`, `corazon` y `hexagono`. Se dibujan con CSS y SVG, sin imágenes.
+1. **Quién edita la apariencia:** **solo el usuario, desde Hatchway.** El dueño del negocio no la edita desde su panel.
+2. **Formas y fondos:** el set completo, **más un fondo con patrón propio** subido como imagen.
+3. **Qué va en cada paquete:**
 
-**Contenido del sello lleno (`tema.contenido_sello`):**
-- `icono`: el emoji de `icono_sello`, como hoy;
-- `logo`: el logo del negocio dentro del sello. Requiere tener logo.
+| | Básico | Pro |
+|---|---|---|
+| Logo | ✅ | ✅ |
+| Emoji del sello (`icono_sello`) | ✅ (se mueve a Básico) | ✅ |
+| Colores, premios, texto de bienvenida | ✅ | ✅ |
+| Forma del sello | — | ✅ |
+| Logo como sello | — | ✅ |
+| Fondo degradado, patrón o **imagen propia** | — | ✅ |
+| Textos propios (premio ganado, cartel) | — | ✅ |
 
-**Fondo de la tarjeta (`tema.fondo`):**
-- `{tipo: "liso"}`, que usa `color_secundario`, como hoy;
-- `{tipo: "degradado", color_2: "#RRGGBB"}`;
-- `{tipo: "patron"}`, que repite el ícono del sello con muy poca opacidad.
+### 2.2 Qué va a incluir v1.4 (tentativo)
 
-**Textos propios:**
-- `texto_bienvenida`, que ya existe;
-- `texto_premio_ganado`, el mensaje al ganar, por ejemplo *"¡Te ganaste tu café, {nombre}!"*;
-- `texto_cartel`, la frase del cartel.
+- **`tema.forma_sello`:** `circulo` (por defecto), `cuadrado`, `estrella`, `corazon` o `hexagono`.
+- **`tema.contenido_sello`:** `icono` (por defecto) o `logo`. Elegir `logo` requiere tener logo.
+- **`tema.fondo`:**
+  - `{tipo: "liso"}`, que usa `color_secundario`;
+  - `{tipo: "degradado", color_2: "#RRGGBB"}`;
+  - `{tipo: "patron"}`, el ícono del sello repetido muy tenue;
+  - `{tipo: "imagen"}`, el patrón propio.
+- **Fondo con imagen propia:** `PUT` y `DELETE /negocios/{slug}/fondo`, mismo mecanismo que el logo:
+  - cuerpo = la imagen, en JPEG, PNG o WebP;
+  - máximo 2 MB y contenido validado;
+  - se convierte a WebP de máximo 1024 px, con nombre nuevo en cada subida.
+  - Sellito pone encima una capa semitransparente del color de fondo, para que los sellos y el texto sigan leyéndose sobre cualquier imagen.
+- **`tema.texto_premio_ganado`** y **`tema.texto_cartel`**.
+- **Restricción por paquete:** si el negocio es `basico` y se intentan fijar opciones de Pro, Sellito responde `422 requiere_plan` con `{"plan_minimo": "pro"}`. Bajar de paquete no borra nada; las opciones de Pro simplemente dejan de aplicarse.
 
-**Respetar el paquete:**
-- **Sellito:** si el negocio es `basico` y se intentan fijar opciones de Pro, responde `422 requiere_plan` con `{"plan_minimo": "pro"}`.
-- **Bajar de paquete no borra la configuración:** Sellito deja de aplicar las opciones de Pro y la tarjeta vuelve a verse Básica.
-- **Hatchway:** muestra esas opciones bloqueadas con la etiqueta *"Disponible en Pro"*. Ayuda a vender la mejora.
+**Estimado de Sellito:** de 3 a 4 días. El fondo con imagen propia suma alrededor de 1 día a los 2–3 originales: reutiliza la validación del logo, pero necesita la capa de legibilidad y su propio test visual.
 
-### 2.2 Qué haría Hatchway en su momento (C.5)
+### 2.3 Qué hará Hatchway después (C.5, cuando salga v1.4)
 
-- **Editor de apariencia con vista previa en vivo de la tarjeta:**
-  - selector de forma (5 botones con el dibujo de cada forma);
-  - interruptor "Usar el logo como sello";
-  - selector de fondo;
-  - campos de texto.
-- **Las opciones bloqueadas según `negocio.plan`.**
-
-### 2.3 Decisiones pendientes del usuario
-
-1. **¿Quién edita la apariencia?** Recomendado: **solo Hatchway**, es decir, el usuario. El autoservicio del dueño desde su panel puede quedar como extra de Premium más adelante.
-2. **¿Las 5 formas y los 3 tipos de fondo están bien?** ¿Se quita o se agrega alguno?
-3. **¿El emoji del sello pasa a Básico?** Ya existe y no cuesta nada. Pro se quedaría con forma, fondo, logo como sello y textos propios.
+- **Editor de apariencia con vista previa de la tarjeta:**
+  - forma del sello;
+  - "Usar el logo como sello";
+  - fondo, incluido "Subir imagen";
+  - textos.
+- **Opciones bloqueadas** con *"Disponible en Pro"* cuando `negocio.plan == "basico"`.
 
 ---
 
@@ -169,9 +235,9 @@ Devuelve `200` con el `Negocio` actualizado.
 
 | Paso | Quién | Estado |
 |---|---|---|
-| 1. Logo en Sellito (contrato v1.3) | Sellito | ✅ Hecho y probado (13 pruebas). **Falta desplegarlo** (lo hace el usuario) |
-| 2. C.4: logo en Hatchway | Hatchway | Pendiente. Se puede empezar ya contra el stub con este contrato |
-| 3. Decisiones de la sección 2.3 | Usuario | Pendiente |
-| 4. Pro en Sellito (contrato v1.4) | Sellito | Después de 3 |
-| 5. C.5: editor de apariencia en Hatchway | Hatchway | Después de 4 |
-| 6. Premium: métricas (Fase 3 de Sellito + Fase D de Hatchway) | Ambos | Después |
+| 1. Logo en Sellito (v1.3) | Sellito | ✅ Hecho |
+| 2. Desplegar Sellito con el logo | Usuario | **Pendiente** |
+| 3. **C.4: logo en Hatchway** (secciones 1.2–1.5) | Hatchway | **Empezar ya**, con el stub |
+| 4. Probar C.4 contra producción (sección 1.6) | Hatchway + usuario | Después de 2 y 3 |
+| 5. Pro en Sellito (v1.4) | Sellito | Siguiente, 3–4 días |
+| 6. C.5: editor de apariencia | Hatchway | Después de 5 |
