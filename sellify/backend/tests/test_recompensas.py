@@ -20,7 +20,7 @@ INTERMEDIOS = [{"sellos": 2, "premio": "1 sticker"}, {"sellos": 5, "premio": "1 
 
 @pytest.fixture
 async def escalera(api: None) -> None:
-    await crear_negocio("cafe", meta_sellos=10, premios_intermedios=INTERMEDIOS)
+    await crear_negocio("cafe", meta_sellos=10, premios_intermedios=INTERMEDIOS, plan="pro")
 
 
 def _por_sellos(tarjeta: dict) -> dict[int, dict]:
@@ -148,7 +148,7 @@ async def adm(api: None, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Asy
         yield c
 
 
-BASE = {"slug": "lupita", "nombre": "Lupita", "email_dueno": "l@correo.mx"}
+BASE = {"slug": "lupita", "nombre": "Lupita", "email_dueno": "l@correo.mx", "plan": "pro"}
 ESCALERA = [{"sellos": 2, "premio": "1 sticker"}, {"sellos": 10, "premio": "1 refresco"}]
 
 

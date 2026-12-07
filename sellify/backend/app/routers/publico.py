@@ -14,7 +14,7 @@ from app.core import cookies
 from app.core.errores import error
 from app.core.security import hashear, verificar
 from app.models import Cliente, Tarjeta
-from app.services import recompensas, tarjetas, telefono
+from app.services import planes, recompensas, tarjetas, telefono
 from app.services.privacidad import aviso
 from app.services.tenant import NegocioActivoDep, NegocioDep, SessionDep
 
@@ -65,10 +65,11 @@ def _con_sesion(datos: dict[str, Any], token: str) -> JSONResponse:
 async def tema(negocio: NegocioDep) -> dict[str, Any]:
     return {
         "nombre": negocio.nombre,
-        "tema": negocio.tema,
+        "tema": planes.tema(negocio),  # sin el sello personalizado si el plan no lo incluye
         "meta_sellos": negocio.meta_sellos,
         "premio": negocio.premio,
         "recompensas": recompensas.lista(negocio),
+        "doble_sello": planes.doble_sello(negocio),  # {"dias": [2], "hoy": true} o null
         "activo": negocio.activo,
         "es_demo": negocio.es_demo,
     }

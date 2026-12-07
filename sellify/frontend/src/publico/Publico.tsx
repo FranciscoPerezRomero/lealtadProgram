@@ -130,7 +130,8 @@ export default function Publico() {
       {paso === 'tarjeta' && tarjeta && (
         <Tarjeta
           inicial={tarjeta}
-          icono={negocio.tema.icono_sello ?? '★'}
+          sello={{ imagen: negocio.tema.sello_url, emoji: negocio.tema.icono_sello ?? '★' }}
+          dobleSello={negocio.doble_sello}
           onSalir={async () => {
             await api('/salir', { metodo: 'POST' }).catch(() => undefined)
             setTarjeta(null)

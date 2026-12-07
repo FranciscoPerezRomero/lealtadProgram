@@ -144,3 +144,16 @@
 @media (prefers-reduced-motion: reduce) {
   .sellos .sello.nuevo, .premio { animation: none; }
 }
+
+/* Doble sello (Pro): calcomanía bajo el avance; en el día marcado, en el color del negocio. */
+.doble-sello {
+  width: fit-content; margin: -10px auto 22px; padding: 6px 16px 8px;
+  border-radius: 999px; rotate: -2deg; text-align: center;
+  font-family: var(--mano); font-weight: 600; font-size: 1.35rem; line-height: 1.1;
+  background: var(--acento); color: #222;
+}
+.doble-sello.hoy {
+  background: var(--primario); color: var(--sobre-primario);
+  box-shadow: var(--relieve), 0 4px 0 color-mix(in srgb, var(--primario) 55%, #000);
+}
+.sellos .sello img { width: 72%; height: 72%; object-fit: contain; pointer-events: none; }

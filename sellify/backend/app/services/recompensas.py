@@ -7,11 +7,14 @@ Ejemplo: [{"sellos": 2, "premio": "1 sticker"}, {"sellos": 10, "premio": "1 refr
 - Un premio intermedio NO descuenta sellos y se puede canjear una vez por vuelta
   (`Tarjeta.hitos_canjeados`).
 - Canjear la meta descuenta `meta_sellos` y empieza una vuelta nueva (vacía hitos_canjeados).
+- Los premios intermedios son del plan Pro: si el plan no los incluye, se guardan pero no se
+  muestran ni se pueden canjear (app/services/planes.py).
 """
 
 from typing import Any
 
 from app.models import Negocio, Tarjeta
+from app.services import planes
 
 MAX_RECOMPENSAS = 5
 MAX_SELLOS = 50
@@ -35,9 +38,13 @@ def validar(lista: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return limpia
 
 
-def lista(n: Negocio) -> list[dict[str, Any]]:
-    """Todas las recompensas del negocio, ordenadas; la última es la meta."""
-    return [*(n.premios_intermedios or []), {"sellos": n.meta_sellos, "premio": n.premio}]
+def lista(n: Negocio, *, guardadas: bool = False) -> list[dict[str, Any]]:
+    """Recompensas vigentes, ordenadas; la última es la meta.
+
+    guardadas=True devuelve también los premios intermedios que el plan no incluye (para la API de admin).
+    """
+    intermedios = n.premios_intermedios or [] if guardadas or planes.tiene(n, "premios_intermedios") else []
+    return [*intermedios, {"sellos": n.meta_sellos, "premio": n.premio}]
 
 
 def aplicar(n: Negocio, recompensas: list[dict[str, Any]]) -> None:
@@ -49,6 +56,8 @@ def aplicar(n: Negocio, recompensas: list[dict[str, Any]]) -> None:
 
 
 def intermedio(n: Negocio, sellos: int) -> dict[str, Any] | None:
+    if not planes.tiene(n, "premios_intermedios"):
+        return None
     return next((r for r in n.premios_intermedios or [] if r["sellos"] == sellos), None)
 
 

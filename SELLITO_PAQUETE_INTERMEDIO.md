@@ -1,10 +1,11 @@
-# Siguiente paso: paquete intermedio ($400)
+# Paquete Pro ($400)
 
 > **Para:** el usuario, el agente de Sellito (backend y tarjeta) y el agente de Hatchway (interfaz).
-> **Fecha:** 2026-12-04 (corregido). Introduce el **contrato v1.4** de la API de admin. Lo vigente hoy (v1.3)
-> está en [`SELLITO_HATCHWAY.md`](SELLITO_HATCHWAY.md).
-> **Estado:** decisiones tomadas por el usuario; **sin implementar**. Hatchway no empieza la C.5 hasta que
-> Sellito publique v1.4.
+> **Fecha:** 2026-12-07. Introduce el **contrato v1.4** de la API de admin (detalle completo en
+> [`SELLITO_HATCHWAY.md`](SELLITO_HATCHWAY.md), sección 4).
+> **Estado:** **programado y probado en Sellito** (bloque 1, 24 pruebas nuevas); **falta desplegarlo**.
+> Hatchway ya puede programar la C.5 (sección 3) y probarla contra producción después del despliegue.
+> **Solo hay dos paquetes: Básico y Pro.** No habrá un tercero (decisión del 2026-12-07).
 
 ---
 
@@ -24,25 +25,23 @@
 | **Sello personalizado** (emoji o **imagen PNG**) | — | ✅ |
 | **Métricas del negocio** (clientes registrados, premios entregados) | — | ✅ |
 
-**Paquete Premium ($500):** **no se ofrece por ahora**; al vendedor solo se le pasaron Básico y Pro. Su contenido ya está decidido (sección 4) y se construye cuando haya demanda.
-
 **Diseño personalizado** (ilustración o rediseño de marca): **no lo incluye ningún paquete.** Se refiere al negocio
 con una artista de confianza y se cotiza aparte.
 
 **Instalación:** no se cobra (decisión del 2026-12-04). Solo la mensualidad, sin contrato forzoso.
 
-### Diferencias con lo construido hasta hoy
+### Lo que cambió respecto a antes del Pro
 
-1. **El emoji del sello** (`icono_sello`) hoy se puede poner en cualquier negocio. **Pasa a Pro**, porque es parte del sello personalizado.
-2. **Las métricas del día** ya existen en el panel del dueño (clientes nuevos, sellos y canjes de hoy, total de clientes), pero hoy las ve cualquiera. **Pasan a Pro.**
-3. **Hoy el plan no limita nada:** el campo `plan` existe pero no se usa. Este es el cambio de fondo.
-4. **Los premios intermedios** hoy se pueden poner en cualquier negocio. **Pasan a Pro**; el Básico tiene un solo premio, la meta.
+1. **El emoji del sello** (`icono_sello`) antes se podía poner en cualquier negocio. **Ahora es de Pro**, como parte del sello personalizado.
+2. **Las métricas** del panel del dueño antes las veía cualquier negocio. **Ahora son de Pro**, y suman clientes registrados y premios entregados en total.
+3. **El plan ahora sí limita:** antes el campo `plan` existía pero no se usaba. Este es el cambio de fondo.
+4. **Los premios intermedios** antes se podían poner en cualquier negocio. **Ahora son de Pro**; el Básico tiene un solo premio, la meta.
 5. **El logo y el mensaje de bienvenida no cambian:** siguen siendo de Básico.
-6. **El doble sello no existe todavía.** El usuario ya lo ofrece en la calle como parte del Pro (2026-12-07) y la landing lo anuncia, así que entra al bloque 1 (sección 2.3).
+6. **El doble sello es nuevo.** El usuario lo ofrece en la calle como parte del Pro desde 2026-12-07 y la landing lo anuncia.
 
 ---
 
-## 2. Bloque 1: paquete Pro (Sellito; estimado de 2 a 3 días)
+## 2. Bloque 1: paquete Pro en Sellito (hecho)
 
 ### 2.1 Restricción por plan
 
@@ -56,20 +55,23 @@ con una artista de confianza y se cotiza aparte.
 | `doble_sello` | | ✅ |
 
 - **El negocio `demo` tiene todo**, porque sirve para vender.
-- **Si se agrega Premium, el plan `premium` incluye todo lo de Pro.**
+- **El plan `premium` ya no existe.** La migración pasa a `pro` cualquier negocio que lo tuviera, y la API lo rechaza con `422`.
 - **Al guardar** (API de admin): fijar una opción que el plan no incluye responde
   `422 {"codigo":"requiere_plan","funcion":"sello_personalizado","plan_minimo":"pro"}`. Aplica a:
   - fijar `tema.icono_sello`;
   - subir la imagen del sello;
   - mandar `recompensas` con más de un elemento (`"funcion":"premios_intermedios"`);
   - mandar `doble_sello_dias` con al menos un día (`"funcion":"doble_sello"`).
+- **Volver a mandar lo que ya estaba guardado no da error,** para que Hatchway pueda guardar el formulario completo de un negocio que bajó a Básico.
+- **Se revisa con el plan ya actualizado:** `PATCH {"plan":"pro","doble_sello_dias":[2]}` funciona en un solo paso.
 - **Al mostrar** (tarjeta y panel): si el plan no incluye una función, Sellito **no la aplica aunque esté guardada**.
 - **Bajar de plan no borra nada:** se oculta, y al volver a subir de plan reaparece.
-- **Métricas del día:** para el Básico, el panel del dueño no las muestra y `GET /api/panel/metricas` responde `403 requiere_plan`.
+- **Métricas:** para el Básico, el panel del dueño no las muestra y `GET /api/panel/metricas` responde `403 requiere_plan`. En Pro muestran lo de hoy (sellos, canjes, clientes nuevos) y el total de clientes registrados y premios entregados.
 - **Campo nuevo en el `Negocio`** de la API de admin, para que Hatchway bloquee la interfaz sin repetir la tabla:
   ```jsonc
   "funciones": { "sello_personalizado": true, "metricas_dia": true, "premios_intermedios": true, "doble_sello": true }
   ```
+- **La API de admin muestra lo guardado** (`recompensas`, `tema.icono_sello`, `doble_sello_dias`, `sello`) aunque el plan no lo aplique; `funciones` dice qué se aplica.
 
 **Antes de desplegar:** revisar el plan de cada negocio real en Hatchway. Si alguno está como `basico` y se le puso emoji de sello, al desplegar se verá la ★. Hay que pasarlo a `pro` si eso es lo que paga.
 
@@ -97,12 +99,12 @@ Tiene dos modos, y la tarjeta usa el que esté puesto:
 - **El día se calcula con la hora de México** (`America/Mexico_City`), no con la del servidor.
 - **Al dar un sello en un día marcado,** el cliente recibe 2 en vez de 1. Sigue valiendo la regla de un sello
   por visita: es un solo movimiento que suma 2, y el movimiento guarda `cantidad` para las métricas.
-- **El panel** muestra al cajero "Hoy es día de doble sello" y el resultado dice "+2 sellos".
+- **El panel** avisa "Hoy es día de doble sello: cada visita suma 2", el botón dice "+2 sellos" y la respuesta de dar sello trae `sellos_sumados`.
 - **La tarjeta** muestra una nota: "Los martes, doble sello", y en el día marcado: "¡Hoy tus sellos valen doble!".
 - **Bajar de plan** lo apaga sin borrar los días guardados, como lo demás.
-- **Más adelante (Premium):** doble sello por horario, sello de regalo al registrarse y premio de cumpleaños.
+- **También respeta el tiempo entre sellos:** en día doble, una visita suma 2 y la siguiente espera igual que siempre.
 
-### 2.4 Pruebas del bloque 1
+### 2.4 Pruebas del bloque 1 (`backend/tests/test_paquete_pro.py`, todas pasan)
 
 - **La tabla de funciones:**
   - un negocio Básico recibe `422 requiere_plan` al fijar el emoji o subir el sello;
@@ -127,13 +129,14 @@ Tiene dos modos, y la tarjeta usa el que esté puesto:
 
 ---
 
-## 3. C.5: Hatchway (después de v1.4)
+## 3. C.5: Hatchway (ya se puede programar)
 
 1. **Cambiar de plan:** `PATCH {"plan": "pro"}`, que ya existe, desde el detalle del negocio.
    - Al bajar de plan, mostrar: *"La configuración de Pro se conserva pero deja de verse."*
 2. **Sello,** bloqueado según `negocio.funciones.sello_personalizado`, con la etiqueta *"Disponible en Pro"*.
-   - Elegir un emoji, subir una imagen PNG o quitarla.
-   - Vista previa de un sello lleno y uno vacío.
+   - Elegir un emoji (`PATCH {"tema":{"icono_sello":"☕"}}`), subir una imagen (`PUT /sello`, igual que el logo) o quitarla (`DELETE /sello`).
+   - Vista previa de un sello lleno y uno vacío, con `negocio.sello` si hay imagen.
+   - Texto de ayuda: *"PNG con fondo transparente, cuadrado, mínimo 256 px. Máximo 1 MB."*
 3. **Doble sello,** bloqueado según `negocio.funciones.doble_sello`: siete casillas (lunes a domingo) que mandan `PATCH {"doble_sello_dias": [...]}`.
 4. **Editor de recompensas:** en Básico, una sola fila (la meta) y el botón "Agregar premio intermedio" bloqueado con *"Disponible en Pro"*.
 5. **Logo y mensaje de bienvenida:** sin bloqueo; son de Básico (C.4 sigue igual).
@@ -141,31 +144,19 @@ Tiene dos modos, y la tarjeta usa el que esté puesto:
 
 ---
 
-## 4. Premium ($500): decidido, no se ofrece todavía
+## 4. Ideas sin fecha (no hay tercer paquete)
 
-**Incluye:** todo Pro más lo siguiente:
+El 2026-12-07 el usuario decidió quedarse con **dos paquetes**. Lo que se había pensado para un Premium queda como
+ideas sueltas. Si algún cliente las pide, se pueden sumar al Pro (con `planes.py` basta con agregar la función a `pro`):
 
-| Función | Qué es | Estimado |
+| Idea | Qué es | Estimado |
 |---|---|---|
-| **Promociones automáticas** | Doble sello por horario (p. ej. de 3 a 5 pm; el de días ya va en Pro), sello de regalo al registrarse y premio de cumpleaños (pide la fecha al registrarse; es opcional para el cliente) | 1.5–2 días |
-| **Métricas avanzadas** | Últimos 30 días, clientes nuevos contra recurrentes, horas pico, premios por tipo, clientes que dejaron de venir | 2–3 días |
-| **Atención preferencial** | Servicio, no software (p. ej. WhatsApp directo con respuesta el mismo día). El usuario define el alcance | — |
+| Más promociones | Doble sello por horario (p. ej. de 3 a 5 pm), sello de regalo al registrarse, premio de cumpleaños | 1.5–2 días |
+| Métricas avanzadas | Últimos 30 días, nuevos contra recurrentes, horas pico, premios por tipo, clientes que dejaron de venir | 2–3 días |
+| Formas y fondos | Formas del sello (círculo, cuadrado, estrella, corazón, hexágono) y fondos (liso, degradado, patrón, imagen propia); aprobadas el 2026-12-03 | 1–2 días |
+| Otros | Avisos al celular (en iPhone solo si agregó la tarjeta al inicio), exportar clientes en CSV, varias sucursales | — |
 
-**No incluye:** el diseño a mano ni el rediseño de marca. Cuestan más de lo que se cobra (~$600 por ilustración), así que
-se refiere a una artista y se cotiza aparte.
-
-**Quedan para más adelante** (sin fecha), por si algún cliente los pide:
-- avisos al celular (notificaciones web, de 3 a 4 días; en iPhone solo funcionan si el cliente agregó la tarjeta a su pantalla de inicio);
-- exportar la lista de clientes en CSV;
-- varias sucursales.
-
-En la tabla de funciones (2.1), `premium` agrega `promociones` y `metricas_avanzadas`.
-
-## 5. Extras aprobados antes, sin fecha
-
-El 2026-12-03 se aprobaron formas del sello (círculo, cuadrado, estrella, corazón, hexágono) y fondos (liso,
-degradado, patrón e imagen propia). **No están en lo que se le dijo al vendedor.** Quedan sin fecha; pueden
-convertirse en parte del Pro o del Premium más adelante.
+**El diseño a mano y el rediseño de marca no son de ningún paquete:** se refiere a una artista y se cotiza aparte.
 
 ---
 
@@ -173,10 +164,10 @@ convertirse en parte del Pro o del Premium más adelante.
 
 | # | Paso | Quién | Estado |
 |---|---|---|---|
-| 0 | Desplegar Sellito con el logo (v1.3) | Usuario | ⏳ Pendiente |
+| 0 | Desplegar Sellito con el logo (v1.3) | Usuario | ✅ 2026-12-04 |
 | 1 | C.4: logo en Hatchway | Hatchway | ⏳ En curso |
-| 2 | Confirmar el plan de cada negocio real | Usuario | ⏳ |
-| 3 | **Bloque 1: paquete Pro en Sellito (v1.4)** | Sellito | Siguiente |
-| 4 | C.5: plan, sello personalizado y doble sello en Hatchway | Hatchway | Después de 3 |
-| 5 | Desplegar, probar en celular y vender Pro | Usuario | Después de 3 y 4 |
-| 6 | Premium: promociones y métricas avanzadas | Sellito + Hatchway | Después de 5 |
+| 2 | Confirmar el plan de cada negocio real (**antes de desplegar el 4**) | Usuario | ⏳ |
+| 3 | **Bloque 1: paquete Pro en Sellito (v1.4)** | Sellito | ✅ Programado y probado |
+| 4 | Desplegar Sellito v1.4 | Usuario | ⏳ Siguiente |
+| 5 | C.5: plan, sello personalizado y doble sello en Hatchway | Hatchway | Se puede programar ya; probar después del 4 |
+| 6 | Probar en celular y vender Pro | Usuario | Después de 4 y 5 |

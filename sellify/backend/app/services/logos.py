@@ -1,4 +1,4 @@
-"""Logo del negocio: validar, normalizar y guardar (sin servicios externos).
+"""Logo y sello del negocio: validar, normalizar y guardar (sin servicios externos).
 
 Se sube desde Hatchway por la API de admin. Aquí se:
   1. valida que sea PNG, JPEG o WebP de verdad (por contenido, no por extensión),
@@ -8,6 +8,10 @@ Se sube desde Hatchway por la API de admin. Aquí se:
      íconos "maskable" de Android e iOS);
   4. guarda en <dir_logos>/<slug>/<hash>.webp. El nombre cambia con el contenido,
      así Nginx puede cachearlo 30 días sin servir un logo viejo.
+
+El sello personalizado (Pro) usa la misma validación con sus propios límites: PNG o WebP,
+1 MB, WebP de 256 px en <dir_logos>/<slug>/sello-<hash>.webp. Logo y sello comparten carpeta,
+así que cada uno solo borra sus propios archivos.
 
 Nginx sirve la carpeta en https://<slug>.sellos.../logos/ (deploy/nginx/sellify.conf).
 """
@@ -34,6 +38,12 @@ LADO_LOGO = 512
 FORMATOS = {"PNG", "JPEG", "WEBP"}
 TIPOS = {"image/png", "image/jpeg", "image/webp"}
 
+SELLO_MAX_BYTES = 1024 * 1024
+SELLO_LADO = 256
+SELLO_FORMATOS = {"PNG", "WEBP"}
+SELLO_TIPOS = {"image/png", "image/webp"}
+_PREFIJO_SELLO = "sello-"
+
 
 class LogoInvalido(ValueError):
     """`codigo` es el código de error que ve Hatchway."""
@@ -49,27 +59,35 @@ def _dir(slug: str) -> Path:
     return Path(get_settings().dir_logos) / slug
 
 
-def procesar(datos: bytes) -> Image.Image:
-    if len(datos) > MAX_BYTES:
-        raise LogoInvalido("logo_muy_grande")
+def procesar(
+    datos: bytes,
+    *,
+    tipo: str = "logo",
+    max_bytes: int = MAX_BYTES,
+    formatos: set[str] = FORMATOS,
+    lado: int = LADO_LOGO,
+) -> Image.Image:
+    """`tipo` ("logo" o "sello") es el prefijo de los códigos de error."""
+    if len(datos) > max_bytes:
+        raise LogoInvalido(f"{tipo}_muy_grande")
     try:
         with warnings.catch_warnings():
             warnings.simplefilter("error", Image.DecompressionBombWarning)
             img = Image.open(io.BytesIO(datos))
-            if img.format not in FORMATOS:
-                raise LogoInvalido("logo_formato_no_soportado")
+            if img.format not in formatos:
+                raise LogoInvalido(f"{tipo}_formato_no_soportado")
             if img.width * img.height > MAX_PIXELES:
-                raise LogoInvalido("logo_muy_grande")
+                raise LogoInvalido(f"{tipo}_muy_grande")
             img.load()
     except LogoInvalido:
         raise
     except (OSError, SyntaxError, ValueError, Image.DecompressionBombError, Image.DecompressionBombWarning):
-        raise LogoInvalido("logo_invalido") from None
+        raise LogoInvalido(f"{tipo}_invalido") from None
     img = ImageOps.exif_transpose(img)
     if min(img.size) < MIN_LADO:
-        raise LogoInvalido("logo_muy_chico")
+        raise LogoInvalido(f"{tipo}_muy_chico")
     img = img.convert("RGBA")
-    img.thumbnail((LADO_LOGO, LADO_LOGO), Image.Resampling.LANCZOS)
+    img.thumbnail((lado, lado), Image.Resampling.LANCZOS)
     return img
 
 
@@ -109,13 +127,39 @@ def guardar(slug: str, img: Image.Image, fondo_iconos: str) -> dict[str, Any]:
     nuevos = {f"{h}.webp": logo, f"{h}-192.png": i192, f"{h}-512.png": i512}
     for nombre, contenido in nuevos.items():
         _escribir(carpeta / nombre, contenido)
-    for viejo in carpeta.iterdir():
-        if viejo.name not in nuevos:
-            viejo.unlink(missing_ok=True)
+    _limpiar(carpeta, conservar=set(nuevos), sello=False)
 
     base = f"/logos/{slug}/{h}"
     return {"logo_url": f"{base}.webp", "iconos_app": {"192": f"{base}-192.png", "512": f"{base}-512.png"}}
 
 
+def guardar_sello(slug: str, img: Image.Image) -> dict[str, Any]:
+    """Guarda la imagen del sello y borra la anterior. Devuelve la clave para `negocio.tema`."""
+    webp = io.BytesIO()
+    img.save(webp, "WEBP", quality=90, method=6)
+    datos = webp.getvalue()
+    nombre = f"{_PREFIJO_SELLO}{hashlib.sha256(datos).hexdigest()[:12]}.webp"
+    carpeta = _dir(slug)
+    carpeta.mkdir(parents=True, exist_ok=True)
+    _escribir(carpeta / nombre, datos)
+    _limpiar(carpeta, conservar={nombre}, sello=True)
+    return {"sello_url": f"/logos/{slug}/{nombre}"}
+
+
+def _limpiar(carpeta: Path, *, conservar: set[str], sello: bool) -> None:
+    """Borra los archivos del logo (sello=False) o del sello (sello=True), salvo `conservar`."""
+    if not carpeta.is_dir():
+        return
+    for f in carpeta.iterdir():
+        if f.name.startswith(_PREFIJO_SELLO) == sello and f.name not in conservar:
+            f.unlink(missing_ok=True)
+    if not any(carpeta.iterdir()):
+        shutil.rmtree(carpeta, ignore_errors=True)
+
+
 def borrar(slug: str) -> None:
-    shutil.rmtree(_dir(slug), ignore_errors=True)
+    _limpiar(_dir(slug), conservar=set(), sello=False)
+
+
+def borrar_sello(slug: str) -> None:
+    _limpiar(_dir(slug), conservar=set(), sello=True)

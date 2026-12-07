@@ -144,8 +144,18 @@ async def test_permisos_de_dueno(cafe: NegocioPrueba) -> None:
         assert estado["pagado_hasta"] is None and estado["aviso_pago"] is False
     async with cliente_http("cafe") as dueno:
         await login(dueno, "dueno@cafe.mx")
+        # Las métricas son del paquete Pro.
+        r = await dueno.get("/api/panel/metricas")
+        assert r.status_code == 403 and codigo(r) == "requiere_plan"
+        async with SessionLocal() as s:
+            await s.execute(update(Negocio).where(Negocio.slug == "cafe").values(plan="pro"))
+            await s.commit()
         m = (await dueno.get("/api/panel/metricas")).json()
-        assert m == {"hoy": {"clientes_nuevos": 1, "sellos": 1, "canjes": 0}, "clientes_total": 1}
+        assert m == {
+            "hoy": {"clientes_nuevos": 1, "sellos": 1, "canjes": 0},
+            "clientes_total": 1,
+            "premios_total": 0,
+        }
 
 
 async def test_reset_pin(cafe: NegocioPrueba) -> None:

@@ -32,6 +32,7 @@ export function mensaje(e: unknown): string {
     case 'sellos_insuficientes': return `Aún no le alcanza para ${d.premio ?? 'el premio'} (${d.sellos} de ${d.meta_sellos} sellos).`
     case 'premio_ya_canjeado': return `${d.premio ?? 'Este premio'} ya se entregó en esta vuelta.`
     case 'recompensa_invalida': return 'Ese premio ya no existe. Recarga la página.'
+    case 'requiere_plan': return 'Esta opción es del paquete Pro.'
 
     case 'solo_dueno': return 'Solo el dueño puede hacer esto.'
     case 'sin_sesion': return 'Tu sesión terminó. Vuelve a entrar.'

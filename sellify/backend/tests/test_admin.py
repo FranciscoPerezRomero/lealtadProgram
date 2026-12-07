@@ -18,6 +18,7 @@ NUEVO = {
     "nombre": "Cafetería Lupita",
     "premio": "1 capuchino gratis",
     "email_dueno": "Lupita@Correo.mx",
+    "plan": "pro",  # el emoji del sello es del paquete Pro
     "tema": {"color_primario": "#6B3A2A", "icono_sello": "☕"},
     "datos_legales": {"responsable": "Guadalupe Pérez"},
 }

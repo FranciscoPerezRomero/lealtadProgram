@@ -1,9 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import QRCode from 'qrcode'
-import type { TarjetaCliente } from '../api'
+import type { DobleSello, TarjetaCliente } from '../api'
+import { diasDobleSello } from '../dias'
 import { useTarjetaEnVivo } from './useTarjetaEnVivo'
 
-export function Tarjeta(p: { inicial: TarjetaCliente; icono: string; onSalir: () => void }) {
+/** Sello lleno: la imagen del negocio (Pro) o su emoji; ★ si no tiene ninguno. */
+export interface SelloNegocio {
+  imagen?: string
+  emoji: string
+}
+
+export function Tarjeta(p: {
+  inicial: TarjetaCliente
+  sello: SelloNegocio
+  dobleSello: DobleSello | null
+  onSalir: () => void
+}) {
   const t = useTarjetaEnVivo(p.inicial, p.onSalir)
   const [qr, setQr] = useState('')
   const anteriores = useRef(t.sellos)
@@ -54,7 +66,7 @@ export function Tarjeta(p: { inicial: TarjetaCliente; icono: string; onSalir: ()
               key={i} aria-hidden title={r ? r.premio : undefined}
               className={`sello${i < llenos ? ' lleno' : ''}${i === nuevo ? ' nuevo' : ''}${r ? ' hito' : ''}`}
             >
-              {i < llenos ? p.icono : i + 1}
+              {i < llenos ? (p.sello.imagen ? <img src={p.sello.imagen} alt="" /> : p.sello.emoji) : i + 1}
               {r && <span className="marca">{r.canjeado ? '✓' : '🎁'}</span>}
             </div>
           )
@@ -68,6 +80,12 @@ export function Tarjeta(p: { inicial: TarjetaCliente; icono: string; onSalir: ()
             ? `Llevas ${t.sellos} sellos: al canjear te quedan ${t.sellos - t.meta_sellos}.`
             : 'Tarjeta completa'}
       </p>
+
+      {p.dobleSello && (
+        <p className={`doble-sello${p.dobleSello.hoy ? ' hoy' : ''}`}>
+          {p.dobleSello.hoy ? '¡Hoy tus sellos valen doble!' : `${diasDobleSello(p.dobleSello.dias)}, doble sello`}
+        </p>
+      )}
 
       {varios && (
         <ul className="recompensas">

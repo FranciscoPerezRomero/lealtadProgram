@@ -266,7 +266,7 @@ def _parser() -> argparse.ArgumentParser:
         help='premio antes de la meta, repetible: --intermedio "2:1 sticker"',
     )
     c.add_argument("--horas", type=int, default=4, help="horas mínimas entre sellos (default 4)")
-    c.add_argument("--plan", choices=["basico", "pro", "premium"], default="basico")
+    c.add_argument("--plan", choices=["basico", "pro"], default="basico")
     c.add_argument("--pagado-hasta", type=_fecha)
     c.add_argument("--color-primario")
     c.add_argument("--color-secundario")

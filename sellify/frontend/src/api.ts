@@ -46,6 +46,7 @@ export interface Tema {
   icono_sello?: string
   texto_bienvenida?: string
   logo_url?: string
+  sello_url?: string // imagen del sello (Pro); gana sobre icono_sello
   iconos_app?: { '192': string; '512': string }
 }
 
@@ -61,12 +62,21 @@ export interface RecompensaTarjeta extends Recompensa {
   disponible: boolean
 }
 
+/** Días con doble sello (1 = lunes … 7 = domingo) y si hoy es uno. null = no hay. */
+export interface DobleSello {
+  dias: number[]
+  hoy: boolean
+}
+
+export type Funcion = 'sello_personalizado' | 'metricas_dia' | 'premios_intermedios' | 'doble_sello'
+
 export interface InfoNegocio {
   nombre: string
   tema: Tema
   meta_sellos: number
   premio: string
   recompensas: Recompensa[]
+  doble_sello: DobleSello | null
   activo: boolean
   es_demo: boolean
 }
@@ -88,6 +98,7 @@ export interface TarjetaPanel extends TarjetaCliente {
   ultimo_sello_at: string | null
   proximo_sello_at: string | null
   cliente_desde: string
+  sellos_sumados?: number // solo en la respuesta de dar sello: 2 en día de doble sello
 }
 
 export interface Usuario {
@@ -105,6 +116,8 @@ export interface EstadoPanel {
   meta_sellos: number
   premio: string
   recompensas: Recompensa[]
+  funciones: Record<Funcion, boolean>
+  doble_sello: DobleSello | null
   horas_entre_sellos: number
   usuario: { email: string; rol: 'dueno' | 'cajero' }
   pagado_hasta: string | null
@@ -115,4 +128,5 @@ export interface EstadoPanel {
 export interface Metricas {
   hoy: { clientes_nuevos: number; sellos: number; canjes: number }
   clientes_total: number
+  premios_total: number
 }

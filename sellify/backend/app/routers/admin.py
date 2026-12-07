@@ -26,7 +26,7 @@ from app.core.errores import error
 from app.core.security import hashear
 from app.models import Negocio, UsuarioTendero
 from app.models.negocio import SLUG_REGEX
-from app.services import certificados, logos, recompensas
+from app.services import certificados, logos, planes, recompensas
 
 log = logging.getLogger("sellify.admin")
 
@@ -70,7 +70,13 @@ class DatosLegales(BaseModel):
     contacto: str | None = Field(default=None, max_length=200)
 
 
-Plan = Literal["basico", "pro", "premium"]
+Plan = Literal["basico", "pro"]
+# Días de doble sello: 1 = lunes … 7 = domingo. Se guardan ordenados y sin repetir.
+DiasDobleSello = Annotated[list[Annotated[int, Field(ge=1, le=7)]], Field(max_length=7)]
+
+
+def _dias(v: list[int] | None) -> list[int] | None:
+    return None if v is None else sorted(set(v))
 
 
 class Recompensa(BaseModel):
@@ -105,6 +111,12 @@ class NegocioCrear(BaseModel):
     pagado_hasta: date | None = None
     tema: Tema = Tema()
     datos_legales: DatosLegales = DatosLegales()
+    doble_sello_dias: DiasDobleSello = []
+
+    @field_validator("doble_sello_dias")
+    @classmethod
+    def _ordenar_dias(cls, v: list[int] | None) -> list[int] | None:
+        return _dias(v)
 
     @field_validator("slug")
     @classmethod
@@ -139,6 +151,12 @@ class NegocioEditar(BaseModel):
     pagado_hasta: date | None = None
     tema: Tema | None = None
     datos_legales: DatosLegales | None = None
+    doble_sello_dias: DiasDobleSello | None = None  # [] lo apaga
+
+    @field_validator("doble_sello_dias")
+    @classmethod
+    def _ordenar_dias(cls, v: list[int] | None) -> list[int] | None:
+        return _dias(v)
 
     @model_validator(mode="after")
     def _premios(self) -> "NegocioEditar":
@@ -189,7 +207,7 @@ def _estado(n: Negocio, hoy: date) -> str:
 _SQL_METRICAS = text("""
     SELECT n.id,
            (SELECT count(*) FROM clientes c WHERE c.negocio_id = n.id) AS clientes,
-           (SELECT count(*) FROM movimientos m WHERE m.negocio_id = n.id AND m.tipo = 'sello'
+           (SELECT coalesce(sum(m.cantidad), 0) FROM movimientos m WHERE m.negocio_id = n.id AND m.tipo = 'sello'
                AND m.created_at >= now() - interval '30 days') AS sellos_30d,
            (SELECT count(*) FROM movimientos m WHERE m.negocio_id = n.id AND m.tipo = 'canje'
                AND m.created_at >= now() - interval '30 days') AS canjes_30d
@@ -215,19 +233,44 @@ def _vista(n: Negocio, metricas: dict[str, int], hoy: date) -> dict[str, Any]:
         "estado": _estado(n, hoy),
         "premio": n.premio,
         "meta_sellos": n.meta_sellos,
-        "recompensas": recompensas.lista(n),
+        # Lo guardado, aunque el plan no lo incluya (ver `funciones` para saber qué se aplica).
+        "recompensas": recompensas.lista(n, guardadas=True),
+        "doble_sello_dias": sorted(n.doble_sello_dias or []),
+        "funciones": planes.funciones(n),
         "horas_entre_sellos": n.horas_entre_sellos,
         "tema": n.tema or {},
         # URL absoluta del logo (para el cartel de Hatchway); null si no tiene.
         "logo": f"https://{n.slug}.{get_settings().dominio_base}{n.tema['logo_url']}"
         if (n.tema or {}).get("logo_url")
         else None,
+        "sello": _absoluta(n, (n.tema or {}).get("sello_url")),
         "datos_legales": n.datos_legales or {},
         "certificado": certificados.estado(n.slug),
         "es_demo": n.es_demo,
         "created_at": n.created_at,
         "metricas": metricas,
     }
+
+
+def _absoluta(n: Negocio, ruta: str | None) -> str | None:
+    return f"https://{n.slug}.{get_settings().dominio_base}{ruta}" if ruta else None
+
+
+def _exigir_plan(
+    n: Negocio, *, icono_antes: str | None = None, intermedios_antes: list[Any] | None = None, dias_antes: list[int] | None = None
+) -> None:
+    """Rechaza (422 requiere_plan) fijar algo que el plan del negocio no incluye.
+
+    Volver a mandar lo que ya estaba guardado no cuenta como fijarlo: así Hatchway puede guardar
+    el negocio completo después de bajarlo de plan sin que falle.
+    """
+    icono = (n.tema or {}).get("icono_sello")
+    if icono and icono != icono_antes:
+        planes.exigir(n, "sello_personalizado")
+    if n.premios_intermedios and n.premios_intermedios != (intermedios_antes or []):
+        planes.exigir(n, "premios_intermedios")
+    if n.doble_sello_dias and sorted(n.doble_sello_dias) != sorted(dias_antes or []):
+        planes.exigir(n, "doble_sello")
 
 
 async def _por_slug(session: AsyncSession, slug: str) -> Negocio:
@@ -280,8 +323,11 @@ async def crear(datos: NegocioCrear, session: SessionDep) -> dict[str, Any]:
         pagado_hasta=datos.pagado_hasta,
         tema=_limpio(datos.tema),
         datos_legales=_limpio(datos.datos_legales),
+        doble_sello_dias=datos.doble_sello_dias,
+        es_demo=False,
     )
     recompensas.aplicar(n, datos.lista_recompensas())
+    _exigir_plan(n)
     session.add(n)
     try:
         await session.flush()
@@ -297,6 +343,11 @@ async def crear(datos: NegocioCrear, session: SessionDep) -> dict[str, Any]:
 @router.patch("/negocios/{slug}")
 async def editar(slug: str, datos: NegocioEditar, session: SessionDep) -> dict[str, Any]:
     n = await _por_slug(session, slug)
+    antes = {
+        "icono_antes": (n.tema or {}).get("icono_sello"),
+        "intermedios_antes": list(n.premios_intermedios or []),
+        "dias_antes": list(n.doble_sello_dias or []),
+    }
     cambios = datos.model_dump(exclude_unset=True)
     if "recompensas" in cambios:
         cambios.pop("recompensas")
@@ -314,6 +365,7 @@ async def editar(slug: str, datos: NegocioEditar, session: SessionDep) -> dict[s
     # Cambiar solo la meta no puede dejar un premio intermedio en o después de ella.
     if any(r["sellos"] >= n.meta_sellos for r in n.premios_intermedios or []):
         error(422, "datos_invalidos", campos=["meta_sellos"])
+    _exigir_plan(n, **antes)  # con el plan ya actualizado: subir a Pro y fijar algo en un solo PATCH vale
     await session.commit()
     return await _responder(session, n)
 
@@ -391,13 +443,13 @@ async def certificado(slug: str, session: SessionDep) -> dict[str, Any]:
 # --- Logo ---------------------------------------------------------------------
 
 
-async def _leer_cuerpo(request: Request) -> bytes:
+async def _leer_cuerpo(request: Request, tipo: str = "logo", max_bytes: int = logos.MAX_BYTES) -> bytes:
     """Lee el cuerpo con tope: no confía en Content-Length."""
     datos = bytearray()
     async for parte in request.stream():
         datos += parte
-        if len(datos) > logos.MAX_BYTES:
-            error(413, "logo_muy_grande", max_bytes=logos.MAX_BYTES)
+        if len(datos) > max_bytes:
+            error(413, f"{tipo}_muy_grande", max_bytes=max_bytes)
     return bytes(datos)
 
 
@@ -426,4 +478,38 @@ async def borrar_logo(slug: str, session: SessionDep) -> dict[str, Any]:
     n.tema = {k: v for k, v in (n.tema or {}).items() if k not in ("logo_url", "iconos_app")}
     await session.commit()
     logos.borrar(n.slug)
+    return await _responder(session, n)
+
+
+# --- Sello personalizado (Pro) -----------------------------------------------
+
+
+@router.put("/negocios/{slug}/sello")
+async def subir_sello(slug: str, request: Request, session: SessionDep) -> dict[str, Any]:
+    """Imagen del sello (PNG o WebP; mejor PNG con fondo transparente). Gana sobre el emoji."""
+    n = await _por_slug(session, slug)
+    planes.exigir(n, "sello_personalizado")
+    tipo = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    if tipo not in logos.SELLO_TIPOS:
+        error(415, "sello_formato_no_soportado", aceptados=sorted(logos.SELLO_TIPOS))
+    datos = await _leer_cuerpo(request, "sello", logos.SELLO_MAX_BYTES)
+    try:
+        img = logos.procesar(
+            datos, tipo="sello", max_bytes=logos.SELLO_MAX_BYTES, formatos=logos.SELLO_FORMATOS, lado=logos.SELLO_LADO
+        )
+    except logos.LogoInvalido as e:
+        error(413 if e.codigo == "sello_muy_grande" else 422, e.codigo)
+    n.tema = {**(n.tema or {}), **logos.guardar_sello(n.slug, img)}
+    await session.commit()
+    log.info("sello actualizado: %s", slug)
+    return await _responder(session, n)
+
+
+@router.delete("/negocios/{slug}/sello")
+async def borrar_sello(slug: str, session: SessionDep) -> dict[str, Any]:
+    """Quita la imagen del sello (el emoji, si hay, vuelve a usarse). Funciona en cualquier plan."""
+    n = await _por_slug(session, slug)
+    n.tema = {k: v for k, v in (n.tema or {}).items() if k != "sello_url"}
+    await session.commit()
+    logos.borrar_sello(n.slug)
     return await _responder(session, n)

@@ -131,8 +131,11 @@ function Principal(p: { usuario: Usuario; onSalir: () => void; onSesionTerminada
   }, [])
 
   const recargar = useCallback(() => {
-    api<EstadoPanel>('/panel/estado').then(setEstado, manejarError)
-    if (esDueno) api<Metricas>('/panel/metricas').then(setMetricas, () => undefined)
+    api<EstadoPanel>('/panel/estado').then((e) => {
+      setEstado(e)
+      // Las métricas son del paquete Pro y solo las ve el dueño.
+      if (esDueno && e.funciones.metricas_dia) api<Metricas>('/panel/metricas').then(setMetricas, () => undefined)
+    }, manejarError)
   }, [esDueno, manejarError])
 
   useEffect(recargar, [recargar])
@@ -168,12 +171,22 @@ function Principal(p: { usuario: Usuario; onSalir: () => void; onSesionTerminada
         <p className="aviso error">El programa está pausado por falta de pago. Los sellos de tus clientes se conservan.</p>
       )}
 
+      {estado?.doble_sello?.hoy && (
+        <p className="aviso ok">Hoy es día de doble sello: cada visita suma 2.</p>
+      )}
+
       {metricas && !cliente && (
-        <div className="metricas">
-          <div className="metrica"><b>{metricas.hoy.sellos}</b><span>sellos hoy</span></div>
-          <div className="metrica"><b>{metricas.hoy.canjes}</b><span>canjes hoy</span></div>
-          <div className="metrica"><b>{metricas.hoy.clientes_nuevos}</b><span>clientes nuevos</span></div>
-        </div>
+        <>
+          <div className="metricas">
+            <div className="metrica"><b>{metricas.hoy.sellos}</b><span>sellos hoy</span></div>
+            <div className="metrica"><b>{metricas.hoy.canjes}</b><span>canjes hoy</span></div>
+            <div className="metrica"><b>{metricas.hoy.clientes_nuevos}</b><span>clientes nuevos</span></div>
+          </div>
+          <div className="metricas dos">
+            <div className="metrica"><b>{metricas.clientes_total}</b><span>clientes registrados</span></div>
+            <div className="metrica"><b>{metricas.premios_total}</b><span>premios entregados</span></div>
+          </div>
+        </>
       )}
 
       {error && <p className="aviso error" role="alert">{error}</p>}
@@ -184,6 +197,7 @@ function Principal(p: { usuario: Usuario; onSalir: () => void; onSesionTerminada
           inicial={cliente}
           esDueno={esDueno}
           activo={estado?.activo ?? true}
+          dobleHoy={estado?.doble_sello?.hoy ?? false}
           onCerrar={() => { setCliente(null); setTelefono(''); recargar() }}
         />
       ) : (

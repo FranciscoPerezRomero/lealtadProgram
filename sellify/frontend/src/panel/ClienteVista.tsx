@@ -2,7 +2,13 @@ import { useState } from 'react'
 import { api, type RecompensaTarjeta, type TarjetaPanel } from '../api'
 import { mensaje } from '../mensajes'
 
-export function ClienteVista(p: { inicial: TarjetaPanel; esDueno: boolean; activo: boolean; onCerrar: () => void }) {
+export function ClienteVista(p: {
+  inicial: TarjetaPanel
+  esDueno: boolean
+  activo: boolean
+  dobleHoy: boolean
+  onCerrar: () => void
+}) {
   const [t, setT] = useState(p.inicial)
   const [aviso, setAviso] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null)
   const [ocupado, setOcupado] = useState(false)
@@ -100,9 +106,15 @@ export function ClienteVista(p: { inicial: TarjetaPanel; esDueno: boolean; activ
         {!confirmarCanje && (
           <button
             className="boton sello" disabled={ocupado || !p.activo}
-            onClick={() => accion(`/panel/sello/${token}`, (n) => `Sello dado ✓ Lleva ${n.sellos} de ${n.meta_sellos}.`)}
+            onClick={() =>
+              accion(
+                `/panel/sello/${token}`,
+                (n) =>
+                  `${n.sellos_sumados === 2 ? '2 sellos dados (día de doble sello)' : 'Sello dado'} ✓ Lleva ${n.sellos} de ${n.meta_sellos}.`,
+              )
+            }
           >
-            +1 sello
+            {p.dobleHoy ? '+2 sellos' : '+1 sello'}
           </button>
         )}
         {esperando && !aviso && (

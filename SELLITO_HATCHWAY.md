@@ -1,10 +1,12 @@
 # Sellito ↔ Hatchway: todo lo que el agente de Hatchway necesita saber
 
 > **Para:** el agente que trabaja en `~/Projects/hatchway`.
-> **Fecha:** 2026-12-04. **Contrato de la API de admin: v1.3.**
+> **Fecha:** 2026-12-07. **Contrato de la API de admin: v1.4** (paquete Pro). Está programado y probado en Sellito;
+> **en producción sigue v1.3 hasta que el usuario despliegue.**
 > Este documento junta en uno solo todo lo que se te pasó antes: plan de integración, pendientes, Fase C,
 > Fase 2 y contexto. Esos documentos ya no existen. **Si algo de aquí contradice un mensaje viejo, manda este documento.**
-> El siguiente paquete (Pro) está en [`SELLITO_PAQUETE_INTERMEDIO.md`](SELLITO_PAQUETE_INTERMEDIO.md).
+> Qué incluye cada paquete y qué hacer en Hatchway para el Pro (C.5): [`SELLITO_PAQUETE_INTERMEDIO.md`](SELLITO_PAQUETE_INTERMEDIO.md).
+> **Solo hay dos paquetes, Básico y Pro.** El plan `premium` ya no existe.
 
 ---
 
@@ -16,8 +18,8 @@
 | **B** | API de admin de Sellito | ✅ En producción desde 2026-12-03 |
 | **B.2** | Varias recompensas por negocio (contrato v1.2) | ✅ En producción, probado en celular |
 | **C** | Módulo "Sellos" en Hatchway (alta, pagos, accesos, QR y cartel) | ✅ App de escritorio publicada; primer negocio dado de alta (según el usuario) |
-| **C.4** | Logo del negocio (contrato v1.3) | ⏳ **Sellito listo; falta desplegarlo. Hatchway: en curso** (sección 6) |
-| **C.5** | Paquete Pro (contrato v1.4) | ❌ **No empezar** hasta que se publique v1.4 ([`SELLITO_PAQUETE_INTERMEDIO.md`](SELLITO_PAQUETE_INTERMEDIO.md)) |
+| **C.4** | Logo del negocio (contrato v1.3) | ✅ Sellito en producción desde 2026-12-04. Hatchway: en curso (sección 6) |
+| **C.5** | Paquete Pro (contrato v1.4) | ⏳ **Sellito listo, falta desplegarlo.** Puedes programarlo ya; pruébalo contra producción cuando el usuario confirme el despliegue ([`SELLITO_PAQUETE_INTERMEDIO.md`](SELLITO_PAQUETE_INTERMEDIO.md), sección 3) |
 | **D** | Reportes con ingreso recurrente | ❌ Pendiente (sección 8) |
 
 ---
@@ -85,7 +87,7 @@ Es una tarjeta de sellos digital para negocios locales, como cafeterías o barbe
 
 ---
 
-## 4. API de admin de Sellito (contrato v1.3)
+## 4. API de admin de Sellito (contrato v1.4)
 
 ### 4.1 Conexión
 
@@ -109,29 +111,37 @@ Es una tarjeta de sellos digital para negocios locales, como cafeterías o barbe
   "slug": "cafeteria-lupita",                     // inmutable (está en los QR impresos)
   "nombre": "Cafetería Lupita",
   "url": "https://cafeteria-lupita.sellos.plicdreft.com",  // lo que codifica el QR
-  "plan": "basico",                               // basico | pro | premium
+  "plan": "basico",                               // basico | pro ("premium" ya no existe: da 422)
+  "funciones": {                                  // v1.4: qué aplica el plan; úsalo para bloquear la interfaz
+    "sello_personalizado": false, "metricas_dia": false, "premios_intermedios": false, "doble_sello": false
+  },
   "activo": true,
   "pagado_hasta": "2027-01-01",                   // null si nunca ha pagado
   "estado": "al_dia",                             // al_dia | por_vencer | vencido | inactivo | demo
   "premio": "1 refresco",                         // = recompensas[-1].premio
   "meta_sellos": 10,                              // = recompensas[-1].sellos
-  "recompensas": [                                // 1–5, ordenadas; la última es la meta
+  "recompensas": [                                // 1–5, ordenadas; la última es la meta. Lo GUARDADO: en Básico
+                                                  // los intermedios se conservan pero no se aplican
     { "sellos": 2,  "premio": "1 sticker" },
     { "sellos": 10, "premio": "1 refresco" }
   ],
   "horas_entre_sellos": 4,                        // 0–168
+  "doble_sello_dias": [2],                        // v1.4 (Pro): 1 = lunes … 7 = domingo; [] = apagado
+  "sello": "https://cafeteria-lupita.sellos.plicdreft.com/logos/cafeteria-lupita/sello-9c1d2e3f4a5b.webp",  // v1.4 (Pro); null si no tiene
   "logo": "https://cafeteria-lupita.sellos.plicdreft.com/logos/cafeteria-lupita/3f9a1c0b7d2e.webp",  // null si no tiene
   "tema": {                                       // todos opcionales
     "color_primario": "#6B3A2A", "color_secundario": "#F5E6D3", "color_texto": "#2C1810",
-    "icono_sello": "☕",                           // ≤ 8 caracteres
+    "icono_sello": "☕",                           // ≤ 8 caracteres. Pro
     "texto_bienvenida": "...",                    // ≤ 200
-    "logo_url": "/logos/...", "iconos_app": {"192": "...", "512": "..."}   // internos, solo lectura
+    "logo_url": "/logos/...", "iconos_app": {"192": "...", "512": "..."},  // internos, solo lectura
+    "sello_url": "/logos/.../sello-....webp"      // interno, solo lectura (v1.4)
   },
   "datos_legales": { "responsable": "...", "domicilio": "...", "contacto": "..." },
   "certificado": "listo",                         // ninguno | pendiente | listo | error
   "es_demo": false,
   "created_at": "2026-12-01T18:00:00-06:00",
-  "metricas": { "clientes": 42, "sellos_30d": 310, "canjes_30d": 18 }   // canjes incluye premios intermedios
+  "metricas": { "clientes": 42, "sellos_30d": 310, "canjes_30d": 18 }   // canjes incluye premios intermedios;
+                                                  // sellos_30d cuenta sellos (un doble sello suma 2)
 }
 ```
 
@@ -160,6 +170,8 @@ Sellito desactiva solo un negocio **7 días** después de vencido. Desactivado, 
 | POST | `/negocios/{slug}/certificado` | — | **202** `Negocio` | 404 |
 | PUT | `/negocios/{slug}/logo` | **imagen cruda** (sección 6) | `Negocio` | 413, 415, 422, 404 |
 | DELETE | `/negocios/{slug}/logo` | — | `Negocio` | 404 |
+| PUT | `/negocios/{slug}/sello` | **imagen cruda**, PNG o WebP, ≤ 1 MB (v1.4, Pro) | `Negocio` | 413, 415, 422 (`requiere_plan` en Básico), 404 |
+| DELETE | `/negocios/{slug}/sello` | — (funciona en cualquier plan) | `Negocio` | 404 |
 
 ### 4.4 Alta: `POST /negocios`
 
@@ -171,9 +183,10 @@ Sellito desactiva solo un negocio **7 días** después de vencido. Desactivado, 
   "recompensas": [ { "sellos": 2, "premio": "1 sticker" }, { "sellos": 10, "premio": "1 refresco" } ],
   // o, en el formato viejo (una sola recompensa): "premio": "1 café", "meta_sellos": 10 (10 por defecto)
   "horas_entre_sellos": 4,             // opcional, 4 por defecto
-  "plan": "basico",                    // opcional
+  "plan": "basico",                    // opcional: basico | pro
+  "doble_sello_dias": [2],             // opcional, solo Pro
   "pagado_hasta": "2027-01-01",        // opcional
-  "tema": { ... },                     // opcional: colores, icono_sello, texto_bienvenida
+  "tema": { ... },                     // opcional: colores, texto_bienvenida e icono_sello (este, solo Pro)
   "datos_legales": { ... }             // recomendado (aviso de privacidad)
 }
 ```
@@ -190,6 +203,17 @@ Sellito desactiva solo un negocio **7 días** después de vencido. Desactivado, 
   - **reemplaza** `recompensas` completa;
   - un campo con `null` da `422`;
   - **solo acepta las claves editables del `tema`** (colores, `icono_sello`, `texto_bienvenida`): `logo_url` e `iconos_app` dan `422`. **No reenvíes el `tema` completo que recibiste.**
+- **Funciones del Pro (v1.4).** Fijar una opción que el plan no incluye da
+  `422 {"codigo":"requiere_plan","funcion":"<nombre>","plan_minimo":"pro"}`, en `POST` y en `PATCH`:
+  - `tema.icono_sello` → `sello_personalizado`; también `PUT /sello`;
+  - `recompensas` con premios intermedios → `premios_intermedios`;
+  - `doble_sello_dias` con al menos un día → `doble_sello`.
+
+  Se revisa **con el plan ya actualizado**: `PATCH {"plan":"pro","doble_sello_dias":[2]}` funciona en un solo paso.
+  **Volver a mandar lo que ya estaba guardado no da error**, así que guardar el formulario completo de un negocio que
+  bajó a Básico no falla. **Bajar de plan no borra nada:** Sellito deja de aplicarlo y, al volver a Pro, reaparece.
+- **`doble_sello_dias`:** días del 1 (lunes) al 7 (domingo); Sellito los ordena y quita repetidos. `[]` lo apaga;
+  `null` da `422`. El día se cuenta en hora de México.
 - **`PATCH pagado_hasta`** sí puede bajar la fecha: es la vía para corregir errores.
 - **`POST /pago`** es **idempotente y nunca reduce la fecha**: `pagado_hasta = max(actual, enviado)`. Además reactiva el negocio.
 - **Recompensas:**
@@ -252,7 +276,7 @@ Ya está hecha. Esta sección queda como especificación de lo que debe seguir c
   - cartel A5;
   - calcomanía de 6 × 6 cm;
   - imagen de 1080 × 1350;
-  - **QR solo**, en SVG y PNG de 2000 px con fondo blanco. Es para diseños personalizados, como el stand temático del paquete Premium.
+  - **QR solo**, en SVG y PNG de 2000 px con fondo blanco. Es para diseños personalizados (los hace la artista que el usuario recomienda, aparte de los paquetes).
 - **Texto de recompensas:**
   - con una sola: "Junta **10** sellos y llévate **X**";
   - con varias: una línea por premio, con la meta destacada;
@@ -357,8 +381,8 @@ def borrar_logo(slug: str) -> dict:
 - el logo se sube después del alta;
 - texto de ayuda: *"PNG con fondo transparente, cuadrado, mínimo 512 px. Máximo 2 MB."*
 
-> **El logo es del paquete Básico:** cualquier negocio lo puede tener. El paquete Pro (v1.4) solo restringirá
-> el sello personalizado, las métricas y los premios intermedios. Su error será `422 requiere_plan`; conviene dejarlo preparado.
+> **El logo es del paquete Básico:** cualquier negocio lo puede tener. El paquete Pro (v1.4) restringe el sello
+> personalizado, las métricas, los premios intermedios y el doble sello, con `422 requiere_plan`.
 
 ### 6.4 Probar contra producción
 
@@ -397,7 +421,7 @@ Después del despliegue:
 - listas de **por vencer** y **vencidos**, para cobrar;
 - lo cobrado en el mes (pagos con `sellify_negocio_id`).
 
-**Precios de referencia:** Básico $300 y Pro $400 al mes. Premium ($500) no se ofrece por ahora (detalle en [`SELLITO_PAQUETE_INTERMEDIO.md`](SELLITO_PAQUETE_INTERMEDIO.md)).
+**Precios de referencia:** Básico $300 y Pro $400 al mes, sin costo de instalación. Solo hay esos dos paquetes (detalle en [`SELLITO_PAQUETE_INTERMEDIO.md`](SELLITO_PAQUETE_INTERMEDIO.md)).
 
 ---
 
@@ -409,4 +433,4 @@ Después del despliegue:
 | v1.1 | 2026-12-02 | Cambios de nombre:<br>• `tema.icono` → `icono_sello`<br>• `bienvenida` → `texto_bienvenida`<br>Novedades:<br>• certificado `ninguno`<br>• `PATCH` acepta `pagado_hasta` y fusiona<br>• errores `401` y `503`<br>• ya no hay endpoints de cartel |
 | v1.2 | 2026-12-03 | `recompensas` (varias por negocio) |
 | v1.3 | 2026-12-03 | `PUT`/`DELETE /logo` y campo `logo` |
-| v1.4 | Pendiente | Paquete Pro: restricción por plan, premios intermedios, doble sello por día (`doble_sello_dias`), sello personalizado y métricas. Ver [`SELLITO_PAQUETE_INTERMEDIO.md`](SELLITO_PAQUETE_INTERMEDIO.md) |
+| v1.4 | 2026-12-07 (falta desplegar) | Paquete Pro:<br>• `funciones`, `doble_sello_dias` y `sello` en el `Negocio`<br>• `PUT`/`DELETE /sello`<br>• `422 requiere_plan`<br>• el plan `premium` ya no existe |

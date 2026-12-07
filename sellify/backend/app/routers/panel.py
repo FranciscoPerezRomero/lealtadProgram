@@ -12,7 +12,7 @@ from app.core.config import get_settings
 from app.core.errores import error
 from app.core.security import hashear
 from app.models import Cliente, Movimiento, Tarjeta
-from app.services import recompensas, sellos, tarjetas, telefono
+from app.services import planes, recompensas, sellos, tarjetas, telefono
 from app.services.auth_panel import DuenoDep, TenderoDep
 from app.services.tenant import NegocioActivoDep, NegocioDep, SessionDep
 
@@ -50,8 +50,8 @@ async def buscar(
 
 @router.post("/sello/{token}")
 async def sello(token: str, negocio: NegocioActivoDep, usuario: TenderoDep, session: SessionDep) -> dict[str, Any]:
-    tc = await sellos.dar_sello(session, negocio, _token_limpio(token), usuario.id)
-    return tarjetas.vista_panel(tc, negocio)
+    tc, cantidad = await sellos.dar_sello(session, negocio, _token_limpio(token), usuario.id)
+    return {**tarjetas.vista_panel(tc, negocio), "sellos_sumados": cantidad}
 
 
 @router.post("/canjear/{token}")
@@ -80,6 +80,8 @@ async def estado(negocio: NegocioDep, usuario: TenderoDep) -> dict[str, Any]:
         "meta_sellos": negocio.meta_sellos,
         "premio": negocio.premio,
         "recompensas": recompensas.lista(negocio),
+        "funciones": planes.funciones(negocio),
+        "doble_sello": planes.doble_sello(negocio),
         "horas_entre_sellos": negocio.horas_entre_sellos,
         "usuario": {"email": usuario.email, "rol": usuario.rol},
         # El aviso de pago solo lo ve el dueño.
@@ -91,6 +93,9 @@ async def estado(negocio: NegocioDep, usuario: TenderoDep) -> dict[str, Any]:
 
 @router.get("/metricas")
 async def metricas(negocio: NegocioDep, _u: DuenoDep, session: SessionDep) -> dict[str, Any]:
+    """Del paquete Pro: clientes registrados y premios entregados, más lo de hoy."""
+    if not planes.tiene(negocio, "metricas_dia"):
+        error(403, "requiere_plan", funcion="metricas_dia", plan_minimo="pro")
     tz = get_settings().zona_horaria
     fila = (
         await session.execute(
@@ -98,11 +103,12 @@ async def metricas(negocio: NegocioDep, _u: DuenoDep, session: SessionDep) -> di
                 WITH inicio AS (SELECT date_trunc('day', now() AT TIME ZONE :tz) AT TIME ZONE :tz AS t)
                 SELECT
                   (SELECT count(*) FROM clientes c, inicio WHERE c.negocio_id = :n AND c.created_at >= inicio.t),
-                  (SELECT count(*) FROM movimientos m, inicio
+                  (SELECT coalesce(sum(m.cantidad), 0) FROM movimientos m, inicio
                     WHERE m.negocio_id = :n AND m.tipo = 'sello' AND m.created_at >= inicio.t),
                   (SELECT count(*) FROM movimientos m, inicio
                     WHERE m.negocio_id = :n AND m.tipo = 'canje' AND m.created_at >= inicio.t),
-                  (SELECT count(*) FROM clientes c WHERE c.negocio_id = :n)
+                  (SELECT count(*) FROM clientes c WHERE c.negocio_id = :n),
+                  (SELECT count(*) FROM movimientos m WHERE m.negocio_id = :n AND m.tipo = 'canje')
             """),
             {"tz": tz, "n": negocio.id},
         )
@@ -110,6 +116,7 @@ async def metricas(negocio: NegocioDep, _u: DuenoDep, session: SessionDep) -> di
     return {
         "hoy": {"clientes_nuevos": fila[0], "sellos": fila[1], "canjes": fila[2]},
         "clientes_total": fila[3],
+        "premios_total": fila[4],
     }
 
 

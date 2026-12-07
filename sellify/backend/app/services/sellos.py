@@ -10,14 +10,14 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errores import error
 from app.models import Movimiento, Negocio
-from app.services import recompensas, tarjetas
+from app.services import planes, recompensas, tarjetas
 from app.services.tarjetas import TarjetaCompleta
 
 CANAL = "sellify_tarjeta"
 
 _SQL_SELLO = text("""
     UPDATE tarjetas t
-       SET sellos = t.sellos + 1, ultimo_sello_at = now()
+       SET sellos = t.sellos + :cantidad, ultimo_sello_at = now()
       FROM negocios n
      WHERE t.token = :token AND t.negocio_id = :negocio_id AND n.id = t.negocio_id
        AND (t.ultimo_sello_at IS NULL
@@ -50,18 +50,22 @@ async def notificar(session: AsyncSession, tarjeta_id: int) -> None:
     await session.execute(text("SELECT pg_notify(:canal, :payload)"), {"canal": CANAL, "payload": str(tarjeta_id)})
 
 
-async def dar_sello(session: AsyncSession, negocio: Negocio, token: str, tendero_id: int) -> TarjetaCompleta:
-    tarjeta_id = await session.scalar(_SQL_SELLO, {"token": token, "negocio_id": negocio.id})
+async def dar_sello(
+    session: AsyncSession, negocio: Negocio, token: str, tendero_id: int
+) -> tuple[TarjetaCompleta, int]:
+    """Una visita = un movimiento. En día de doble sello (Pro) suma 2. Devuelve (tarjeta, sellos sumados)."""
+    cantidad = planes.sellos_por_visita(negocio)
+    tarjeta_id = await session.scalar(_SQL_SELLO, {"token": token, "negocio_id": negocio.id, "cantidad": cantidad})
     if tarjeta_id is None:
         tc = await tarjetas.por_token(session, negocio.id, token)
         if tc is None:
             error(404, "tarjeta_no_encontrada")
         proximo = tarjetas.proximo_sello(tc.tarjeta, negocio)
         error(409, "muy_pronto", proximo_sello_at=proximo.isoformat() if proximo else None)
-    session.add(Movimiento(tarjeta_id=tarjeta_id, negocio_id=negocio.id, tipo="sello", cantidad=1, tendero_id=tendero_id))
+    session.add(Movimiento(tarjeta_id=tarjeta_id, negocio_id=negocio.id, tipo="sello", cantidad=cantidad, tendero_id=tendero_id))
     await notificar(session, tarjeta_id)
     await session.commit()
-    return await _recargar(session, negocio, token)
+    return await _recargar(session, negocio, token), cantidad
 
 
 async def canjear(
