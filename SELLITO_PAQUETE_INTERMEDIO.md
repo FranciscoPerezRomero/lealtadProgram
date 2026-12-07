@@ -61,7 +61,8 @@ con una artista de confianza y se cotiza aparte.
   `422 {"codigo":"requiere_plan","funcion":"sello_personalizado","plan_minimo":"pro"}`. Aplica a:
   - fijar `tema.icono_sello`;
   - subir la imagen del sello;
-  - mandar `recompensas` con más de un elemento (`"funcion":"premios_intermedios"`).
+  - mandar `recompensas` con más de un elemento (`"funcion":"premios_intermedios"`);
+  - mandar `doble_sello_dias` con al menos un día (`"funcion":"doble_sello"`).
 - **Al mostrar** (tarjeta y panel): si el plan no incluye una función, Sellito **no la aplica aunque esté guardada**.
 - **Bajar de plan no borra nada:** se oculta, y al volver a subir de plan reaparece.
 - **Métricas del día:** para el Básico, el panel del dueño no las muestra y `GET /api/panel/metricas` responde `403 requiere_plan`.

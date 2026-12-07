@@ -409,4 +409,4 @@ Después del despliegue:
 | v1.1 | 2026-12-02 | Cambios de nombre:<br>• `tema.icono` → `icono_sello`<br>• `bienvenida` → `texto_bienvenida`<br>Novedades:<br>• certificado `ninguno`<br>• `PATCH` acepta `pagado_hasta` y fusiona<br>• errores `401` y `503`<br>• ya no hay endpoints de cartel |
 | v1.2 | 2026-12-03 | `recompensas` (varias por negocio) |
 | v1.3 | 2026-12-03 | `PUT`/`DELETE /logo` y campo `logo` |
-| v1.4 | Pendiente | Paquete Pro: restricción por plan, premios intermedios, sello personalizado y métricas. Ver [`SELLITO_PAQUETE_INTERMEDIO.md`](SELLITO_PAQUETE_INTERMEDIO.md) |
+| v1.4 | Pendiente | Paquete Pro: restricción por plan, premios intermedios, doble sello por día (`doble_sello_dias`), sello personalizado y métricas. Ver [`SELLITO_PAQUETE_INTERMEDIO.md`](SELLITO_PAQUETE_INTERMEDIO.md) |
