@@ -20,6 +20,7 @@
 | Un premio (la meta, p. ej. 10 sellos → 1 café) | ✅ | ✅ |
 | **Premios intermedios** (p. ej. 3 sellos → galleta, 10 → café) | — | ✅ |
 | QR impreso para caja o barra | ✅ | ✅ |
+| **Doble sello** en días de la semana elegidos (p. ej. los martes) | — | ✅ |
 | **Sello personalizado** (emoji o **imagen PNG**) | — | ✅ |
 | **Métricas del negocio** (clientes registrados, premios entregados) | — | ✅ |
 
@@ -37,10 +38,11 @@ con una artista de confianza y se cotiza aparte.
 3. **Hoy el plan no limita nada:** el campo `plan` existe pero no se usa. Este es el cambio de fondo.
 4. **Los premios intermedios** hoy se pueden poner en cualquier negocio. **Pasan a Pro**; el Básico tiene un solo premio, la meta.
 5. **El logo y el mensaje de bienvenida no cambian:** siguen siendo de Básico.
+6. **El doble sello no existe todavía.** El usuario ya lo ofrece en la calle como parte del Pro (2026-12-07) y la landing lo anuncia, así que entra al bloque 1 (sección 2.3).
 
 ---
 
-## 2. Bloque 1: paquete Pro (Sellito; estimado de 1.5 a 2 días)
+## 2. Bloque 1: paquete Pro (Sellito; estimado de 2 a 3 días)
 
 ### 2.1 Restricción por plan
 
@@ -51,6 +53,7 @@ con una artista de confianza y se cotiza aparte.
 | `sello_personalizado` | | ✅ |
 | `metricas_dia` | | ✅ |
 | `premios_intermedios` | | ✅ |
+| `doble_sello` | | ✅ |
 
 - **El negocio `demo` tiene todo**, porque sirve para vender.
 - **Si se agrega Premium, el plan `premium` incluye todo lo de Pro.**
@@ -64,7 +67,7 @@ con una artista de confianza y se cotiza aparte.
 - **Métricas del día:** para el Básico, el panel del dueño no las muestra y `GET /api/panel/metricas` responde `403 requiere_plan`.
 - **Campo nuevo en el `Negocio`** de la API de admin, para que Hatchway bloquee la interfaz sin repetir la tabla:
   ```jsonc
-  "funciones": { "sello_personalizado": true, "metricas_dia": true, "premios_intermedios": true }
+  "funciones": { "sello_personalizado": true, "metricas_dia": true, "premios_intermedios": true, "doble_sello": true }
   ```
 
 **Antes de desplegar:** revisar el plan de cada negocio real en Hatchway. Si alguno está como `basico` y se le puso emoji de sello, al desplegar se verá la ★. Hay que pasarlo a `pro` si eso es lo que paga.
@@ -85,7 +88,20 @@ Tiene dos modos, y la tarjeta usa el que esté puesto:
 - **Para usar el logo como sello,** basta con subir el mismo archivo como sello.
 - **En la tarjeta:** los sellos llenos muestran la imagen dentro del círculo de color, y los vacíos siguen numerados. Se actualiza en vivo, como hoy.
 
-### 2.3 Pruebas del bloque 1
+### 2.3 Doble sello por día
+
+- **Campo nuevo en el `Negocio`:** `"doble_sello_dias": [2]`. Son los días de la semana con doble sello,
+  de 1 (lunes) a 7 (domingo), sin repetir; `[]` lo apaga. Se fija con `PATCH`; en Básico, una lista no vacía
+  responde `422 requiere_plan` con `"funcion":"doble_sello"`.
+- **El día se calcula con la hora de México** (`America/Mexico_City`), no con la del servidor.
+- **Al dar un sello en un día marcado,** el cliente recibe 2 en vez de 1. Sigue valiendo la regla de un sello
+  por visita: es un solo movimiento que suma 2, y el movimiento guarda `cantidad` para las métricas.
+- **El panel** muestra al cajero "Hoy es día de doble sello" y el resultado dice "+2 sellos".
+- **La tarjeta** muestra una nota: "Los martes, doble sello", y en el día marcado: "¡Hoy tus sellos valen doble!".
+- **Bajar de plan** lo apaga sin borrar los días guardados, como lo demás.
+- **Más adelante (Premium):** doble sello por horario, sello de regalo al registrarse y premio de cumpleaños.
+
+### 2.4 Pruebas del bloque 1
 
 - **La tabla de funciones:**
   - un negocio Básico recibe `422 requiere_plan` al fijar el emoji o subir el sello;
@@ -102,6 +118,11 @@ Tiene dos modos, y la tarjeta usa el que esté puesto:
   - en Básico, más de una recompensa da `422`;
   - al bajar de plan, la tarjeta solo muestra la meta y el panel no deja canjear intermedios;
   - al subir de plan, vuelven.
+- **El doble sello:**
+  - en un día marcado suma 2, y en otro día, 1;
+  - el día se toma en hora de México (probar cerca de medianoche UTC);
+  - si el segundo sello completa un premio intermedio o la meta, ese premio queda disponible;
+  - en Básico, fijar días da `422`; al bajar de plan, se da 1 sello.
 
 ---
 
@@ -112,9 +133,10 @@ Tiene dos modos, y la tarjeta usa el que esté puesto:
 2. **Sello,** bloqueado según `negocio.funciones.sello_personalizado`, con la etiqueta *"Disponible en Pro"*.
    - Elegir un emoji, subir una imagen PNG o quitarla.
    - Vista previa de un sello lleno y uno vacío.
-3. **Editor de recompensas:** en Básico, una sola fila (la meta) y el botón "Agregar premio intermedio" bloqueado con *"Disponible en Pro"*.
-4. **Logo y mensaje de bienvenida:** sin bloqueo; son de Básico (C.4 sigue igual).
-5. **Errores:** `422 requiere_plan` → *"Esta opción es del paquete {plan_minimo}"*.
+3. **Doble sello,** bloqueado según `negocio.funciones.doble_sello`: siete casillas (lunes a domingo) que mandan `PATCH {"doble_sello_dias": [...]}`.
+4. **Editor de recompensas:** en Básico, una sola fila (la meta) y el botón "Agregar premio intermedio" bloqueado con *"Disponible en Pro"*.
+5. **Logo y mensaje de bienvenida:** sin bloqueo; son de Básico (C.4 sigue igual).
+6. **Errores:** `422 requiere_plan` → *"Esta opción es del paquete {plan_minimo}"*.
 
 ---
 
@@ -124,7 +146,7 @@ Tiene dos modos, y la tarjeta usa el que esté puesto:
 
 | Función | Qué es | Estimado |
 |---|---|---|
-| **Promociones automáticas** | Doble sello en días u horas elegidos (p. ej. martes o de 3 a 5 pm), sello de regalo al registrarse y premio de cumpleaños (pide la fecha al registrarse; es opcional para el cliente) | 1.5–2 días |
+| **Promociones automáticas** | Doble sello por horario (p. ej. de 3 a 5 pm; el de días ya va en Pro), sello de regalo al registrarse y premio de cumpleaños (pide la fecha al registrarse; es opcional para el cliente) | 1.5–2 días |
 | **Métricas avanzadas** | Últimos 30 días, clientes nuevos contra recurrentes, horas pico, premios por tipo, clientes que dejaron de venir | 2–3 días |
 | **Atención preferencial** | Servicio, no software (p. ej. WhatsApp directo con respuesta el mismo día). El usuario define el alcance | — |
 
@@ -154,6 +176,6 @@ convertirse en parte del Pro o del Premium más adelante.
 | 1 | C.4: logo en Hatchway | Hatchway | ⏳ En curso |
 | 2 | Confirmar el plan de cada negocio real | Usuario | ⏳ |
 | 3 | **Bloque 1: paquete Pro en Sellito (v1.4)** | Sellito | Siguiente |
-| 4 | C.5: plan y sello personalizado en Hatchway | Hatchway | Después de 3 |
+| 4 | C.5: plan, sello personalizado y doble sello en Hatchway | Hatchway | Después de 3 |
 | 5 | Desplegar, probar en celular y vender Pro | Usuario | Después de 3 y 4 |
 | 6 | Premium: promociones y métricas avanzadas | Sellito + Hatchway | Después de 5 |

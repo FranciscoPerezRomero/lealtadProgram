@@ -33,6 +33,7 @@ const planes = [
     nota: 'premios en el camino',
     incluye: [
       'Premios intermedios: a los 3 sellos una galleta, a los 10 un café',
+      'Doble sello en los días que tú elijas, como los martes',
       'Sello con tu propia imagen, como tu logo',
       'Métricas: clientes registrados y premios entregados',
     ],
