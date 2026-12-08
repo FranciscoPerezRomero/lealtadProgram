@@ -6,11 +6,13 @@ import { Escaner } from './Escaner'
 import '../estilos.css'
 import './panel.css'
 
-type Vista = 'cargando' | 'login' | 'cambiar-password' | 'principal'
+// cambiar-password: obligatorio (contraseña temporal); cuenta: lo pidió el usuario desde el panel.
+type Vista = 'cargando' | 'login' | 'cambiar-password' | 'cuenta' | 'principal'
 
 export default function Panel() {
   const [vista, setVista] = useState<Vista>('cargando')
   const [usuario, setUsuario] = useState<Usuario | null>(null)
+  const [avisoOk, setAvisoOk] = useState('')
 
   const alEntrar = useCallback((u: Usuario) => {
     setUsuario(u)
@@ -33,7 +35,22 @@ export default function Panel() {
       {vista === 'cargando' && <div className="cargando" />}
       {vista === 'login' && <Login onEntrar={alEntrar} />}
       {vista === 'cambiar-password' && <CambiarPassword onListo={alEntrar} />}
-      {vista === 'principal' && usuario && <Principal usuario={usuario} onSalir={salir} onSesionTerminada={() => setVista('login')} />}
+      {vista === 'cuenta' && (
+        <CambiarPassword
+          voluntario
+          onListo={(u) => { setAvisoOk('Listo, tu contraseña cambió.'); alEntrar(u) }}
+          onCancelar={() => setVista('principal')}
+        />
+      )}
+      {vista === 'principal' && usuario && (
+        <Principal
+          usuario={usuario}
+          avisoOk={avisoOk}
+          onSalir={() => { setAvisoOk(''); salir() }}
+          onCambiarPassword={() => { setAvisoOk(''); setVista('cuenta') }}
+          onSesionTerminada={() => setVista('login')}
+        />
+      )}
     </main>
   )
 }
@@ -75,7 +92,7 @@ function Login(p: { onEntrar: (u: Usuario) => void }) {
   )
 }
 
-function CambiarPassword(p: { onListo: (u: Usuario) => void }) {
+function CambiarPassword(p: { onListo: (u: Usuario) => void; voluntario?: boolean; onCancelar?: () => void }) {
   const [actual, setActual] = useState('')
   const [nueva, setNueva] = useState('')
   const [repetir, setRepetir] = useState('')
@@ -94,10 +111,14 @@ function CambiarPassword(p: { onListo: (u: Usuario) => void }) {
 
   return (
     <form className="login caja" onSubmit={enviar}>
-      <h1>Crea tu contraseña</h1>
-      <p className="sub">Por seguridad, cambia la contraseña temporal que te dieron.</p>
+      <h1>{p.voluntario ? 'Cambiar contraseña' : 'Crea tu contraseña'}</h1>
+      <p className="sub">
+        {p.voluntario
+          ? 'Escribe tu contraseña actual y la nueva.'
+          : 'Por seguridad, cambia la contraseña temporal que te dieron.'}
+      </p>
       {error && <p className="aviso error" role="alert">{error}</p>}
-      <label className="campo"><span>Contraseña temporal</span>
+      <label className="campo"><span>{p.voluntario ? 'Contraseña actual' : 'Contraseña temporal'}</span>
         <input type="password" autoComplete="current-password" value={actual} onChange={(e) => setActual(e.target.value)} required />
       </label>
       <label className="campo"><span>Nueva contraseña (mínimo 8 caracteres)</span>
@@ -107,12 +128,21 @@ function CambiarPassword(p: { onListo: (u: Usuario) => void }) {
         <input type="password" autoComplete="new-password" value={repetir} onChange={(e) => setRepetir(e.target.value)} required />
       </label>
       {repetir && nueva !== repetir && <p className="aviso error">No coinciden.</p>}
-      <button className="boton" disabled={!valido}>Guardar</button>
+      <button className="boton" disabled={!valido}>{p.voluntario ? 'Cambiar contraseña' : 'Guardar'}</button>
+      {p.onCancelar && (
+        <button type="button" className="boton secundario" style={{ marginTop: 10 }} onClick={p.onCancelar}>Cancelar</button>
+      )}
     </form>
   )
 }
 
-function Principal(p: { usuario: Usuario; onSalir: () => void; onSesionTerminada: () => void }) {
+function Principal(p: {
+  usuario: Usuario
+  avisoOk: string
+  onSalir: () => void
+  onCambiarPassword: () => void
+  onSesionTerminada: () => void
+}) {
   const [estado, setEstado] = useState<EstadoPanel | null>(null)
   const [metricas, setMetricas] = useState<Metricas | null>(null)
   const [escaneando, setEscaneando] = useState(false)
@@ -156,8 +186,16 @@ function Principal(p: { usuario: Usuario; onSalir: () => void; onSesionTerminada
           {estado?.negocio ?? 'Panel'}
           <small>{p.usuario.email} · {esDueno ? 'Dueño' : 'Cajero'}</small>
         </h1>
-        <button className="enlace" onClick={p.onSalir}>Salir</button>
+        <div className="panel-cuenta">
+          {/* El cajero de la demo no puede: sus datos de acceso son públicos. */}
+          {estado && !(estado.es_demo && !esDueno) && (
+            <button className="enlace" onClick={p.onCambiarPassword}>Cambiar contraseña</button>
+          )}
+          <button className="enlace" onClick={p.onSalir}>Salir</button>
+        </div>
       </div>
+
+      {p.avisoOk && <p className="aviso ok" role="status">{p.avisoOk}</p>}
 
       {estado?.es_demo && <p className="aviso info">Estás en la demo: los datos se borran cada noche.</p>}
       {estado?.aviso_pago && (
