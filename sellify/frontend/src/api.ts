@@ -90,6 +90,7 @@ export interface TarjetaCliente {
   premio_disponible: boolean
   recompensas: RecompensaTarjeta[]
   canjes_total: number
+  debe_cambiar_pin: boolean // entró con el PIN temporal que le dieron en caja
 }
 
 export interface TarjetaPanel extends TarjetaCliente {

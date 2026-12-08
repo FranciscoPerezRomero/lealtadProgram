@@ -55,6 +55,33 @@ class EntrarIn(TelefonoIn):
     pin: str = PIN
 
 
+class CambiarPinIn(BaseModel):
+    pin_actual: str = PIN
+    pin_nuevo: str = PIN
+
+
+async def _comprobar_pin(session: SessionDep, cliente: Cliente, pin: str) -> None:
+    """Revisa el PIN con el mismo límite de intentos para entrar y para cambiarlo (lanza 401/423)."""
+    ahora = datetime.now(UTC)
+    if cliente.pin_bloqueado_hasta and cliente.pin_bloqueado_hasta > ahora:
+        error(423, "pin_bloqueado", hasta=cliente.pin_bloqueado_hasta.isoformat())
+
+    if not await verificar(pin, cliente.pin_hash):
+        cliente.pin_intentos += 1
+        if cliente.pin_intentos >= MAX_INTENTOS_PIN:
+            cliente.pin_intentos = 0
+            cliente.pin_bloqueado_hasta = ahora + BLOQUEO_PIN
+            hasta = cliente.pin_bloqueado_hasta.isoformat()
+            await session.commit()
+            error(423, "pin_bloqueado", hasta=hasta)
+        restantes = MAX_INTENTOS_PIN - cliente.pin_intentos
+        await session.commit()
+        error(401, "pin_incorrecto", intentos_restantes=restantes)
+
+    cliente.pin_intentos = 0
+    cliente.pin_bloqueado_hasta = None
+
+
 def _con_sesion(datos: dict[str, Any], token: str) -> JSONResponse:
     r = JSONResponse(datos)
     cookies.poner(r, cookies.nombre_tarjeta(), token, cookies.UN_ANIO, samesite="lax")
@@ -121,24 +148,7 @@ async def entrar(datos: EntrarIn, negocio: NegocioActivoDep, session: SessionDep
         await verificar(datos.pin, None)  # mismo tiempo de respuesta que un PIN incorrecto
         error(404, "no_registrado")
 
-    ahora = datetime.now(UTC)
-    if cliente.pin_bloqueado_hasta and cliente.pin_bloqueado_hasta > ahora:
-        error(423, "pin_bloqueado", hasta=cliente.pin_bloqueado_hasta.isoformat())
-
-    if not await verificar(datos.pin, cliente.pin_hash):
-        cliente.pin_intentos += 1
-        if cliente.pin_intentos >= MAX_INTENTOS_PIN:
-            cliente.pin_intentos = 0
-            cliente.pin_bloqueado_hasta = ahora + BLOQUEO_PIN
-            hasta = cliente.pin_bloqueado_hasta.isoformat()
-            await session.commit()
-            error(423, "pin_bloqueado", hasta=hasta)
-        restantes = MAX_INTENTOS_PIN - cliente.pin_intentos
-        await session.commit()
-        error(401, "pin_incorrecto", intentos_restantes=restantes)
-
-    cliente.pin_intentos = 0
-    cliente.pin_bloqueado_hasta = None
+    await _comprobar_pin(session, cliente, datos.pin)
     await session.commit()
     tc = await tarjetas.por_telefono(session, negocio.id, datos.telefono)
     assert tc is not None
@@ -152,6 +162,23 @@ async def mi_tarjeta(request: Request, negocio: NegocioDep, session: SessionDep)
         r = JSONResponse({"detail": {"codigo": "sin_sesion"}}, status_code=401)
         cookies.borrar(r, cookies.nombre_tarjeta())
         return r
+    return tarjetas.vista_cliente(tc, negocio)
+
+
+@router.post("/cambiar-pin")
+async def cambiar_pin(datos: CambiarPinIn, request: Request, negocio: NegocioDep, session: SessionDep) -> dict[str, Any]:
+    """El cliente cambia su PIN desde su tarjeta (obligatorio si entró con uno temporal dado en caja)."""
+    tc = await tarjetas.por_token(session, negocio.id, request.cookies.get(cookies.nombre_tarjeta()))
+    if tc is None:
+        error(401, "sin_sesion")
+    cliente = await session.scalar(select(Cliente).where(Cliente.id == tc.cliente.id).with_for_update())
+    assert cliente is not None
+    await _comprobar_pin(session, cliente, datos.pin_actual)
+    if datos.pin_nuevo == datos.pin_actual:
+        error(422, "pin_igual")
+    cliente.pin_hash = await hashear(datos.pin_nuevo)
+    cliente.pin_temporal = False
+    await session.commit()
     return tarjetas.vista_cliente(tc, negocio)
 
 

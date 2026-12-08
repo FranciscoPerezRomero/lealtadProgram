@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import DateTime, ForeignKey, Integer, Text, UniqueConstraint, func
+from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, Text, UniqueConstraint, func, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.database import Base
@@ -17,5 +17,7 @@ class Cliente(Base):
     pin_hash: Mapped[str] = mapped_column(Text)
     pin_intentos: Mapped[int] = mapped_column(Integer, server_default="0")
     pin_bloqueado_hasta: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # El PIN se lo dio el negocio (reinicio en caja, dictado en voz alta): al entrar debe crear uno propio.
+    pin_temporal: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     privacidad_aceptada_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

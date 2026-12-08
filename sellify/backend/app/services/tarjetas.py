@@ -63,6 +63,7 @@ def vista_cliente(tc: TarjetaCompleta, negocio: Negocio) -> dict[str, Any]:
         "premio_disponible": t.sellos >= negocio.meta_sellos,  # la meta (compatibilidad)
         "recompensas": recompensas.con_estado(negocio, t),
         "canjes_total": t.canjes_total,
+        "debe_cambiar_pin": tc.cliente.pin_temporal,  # entró con el PIN que le dieron en caja
     }
 
 

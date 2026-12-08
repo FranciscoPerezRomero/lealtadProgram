@@ -80,7 +80,7 @@ Las tarjetas de lealtad físicas se pierden, se mojan, el cliente nunca las trae
 
 - La página nunca recarga: máquina de estados en React.
 - PIN: 5 intentos fallidos → bloqueo de 15 min para ese teléfono.
-- ¿Olvidó el PIN? El dueño lo resetea desde el panel tras verificar al cliente en persona.
+- ¿Olvidó el PIN? El dueño o el cajero lo reinician desde el panel tras verificar al cliente en persona y le dictan un PIN temporal. Al entrar con él, la tarjeta le pide crear uno propio (`clientes.pin_temporal`, `POST /api/cambiar-pin`). No hay recuperación por correo ni SMS: no se pide correo y los SMS cuestan.
 
 ### Cajero (usuario del negocio)
 
@@ -361,7 +361,7 @@ GET    /api/panel/metricas            → hoy: clientes nuevos, sellos, canjes
 GET    /api/panel/usuarios            → cajeros
 POST   /api/panel/usuarios            → alta de cajero
 DELETE /api/panel/usuarios/{id}       → baja (desactiva)
-POST   /api/panel/clientes/{id}/reset-pin
+POST   /api/panel/clientes/{id}/reset-pin   → dueño o cajero; el cliente debe crear su PIN al entrar
 POST   /api/panel/tarjeta/{token}/regenerar
 DELETE /api/panel/clientes/{id}       → derecho de cancelación (ARCO)
 ```

@@ -124,13 +124,14 @@ export function ClienteVista(p: {
           </p>
         )}
         <button className="boton secundario" onClick={p.onCerrar}>Siguiente cliente</button>
-        {p.esDueno && !pinTemporal && (
+        {!pinTemporal && (
           <button className="enlace" disabled={ocupado} onClick={resetPin}>El cliente olvidó su PIN</button>
         )}
         {pinTemporal && (
           <div className="aviso info">
-            Verifica que sea {t.nombre} y díctale su nuevo PIN:
+            Verifica que sea {t.nombre} y díctale este PIN temporal:
             <div className="pin-temporal">{pinTemporal}</div>
+            Al entrar con él, su tarjeta le pedirá crear uno propio.
           </div>
         )}
       </div>

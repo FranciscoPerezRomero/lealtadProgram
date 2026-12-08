@@ -121,8 +121,11 @@ async def metricas(negocio: NegocioDep, _u: DuenoDep, session: SessionDep) -> di
 
 
 @router.post("/clientes/{cliente_id}/reset-pin")
-async def reset_pin(cliente_id: int, negocio: NegocioDep, usuario: DuenoDep, session: SessionDep) -> dict[str, str]:
-    """El dueño verifica al cliente en persona y le dicta este PIN temporal."""
+async def reset_pin(cliente_id: int, negocio: NegocioDep, usuario: TenderoDep, session: SessionDep) -> dict[str, str]:
+    """El dueño o el cajero verifican al cliente en persona y le dictan este PIN temporal.
+
+    Al entrar con él, la tarjeta le pide al cliente crear uno propio (`pin_temporal`).
+    """
     cliente = await session.get(Cliente, cliente_id)
     if cliente is None or cliente.negocio_id != negocio.id:
         error(404, "cliente_no_encontrado")
@@ -130,6 +133,7 @@ async def reset_pin(cliente_id: int, negocio: NegocioDep, usuario: DuenoDep, ses
     cliente.pin_hash = await hashear(pin)
     cliente.pin_intentos = 0
     cliente.pin_bloqueado_hasta = None
+    cliente.pin_temporal = True
     tarjeta_id = await session.scalar(select(Tarjeta.id).where(Tarjeta.cliente_id == cliente.id))
     if tarjeta_id is not None:
         session.add(Movimiento(tarjeta_id=tarjeta_id, negocio_id=negocio.id, tipo="reset_pin", cantidad=0, tendero_id=usuario.id))

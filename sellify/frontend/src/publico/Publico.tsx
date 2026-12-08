@@ -5,7 +5,7 @@ import { aplicarTema } from '../tema'
 import { Tarjeta } from './Tarjeta'
 import './publico.css'
 
-type Paso = 'cargando' | 'no-existe' | 'telefono' | 'pin' | 'registro' | 'tarjeta'
+type Paso = 'cargando' | 'no-existe' | 'telefono' | 'pin' | 'registro' | 'nuevo-pin' | 'tarjeta'
 
 export default function Publico() {
   const [paso, setPaso] = useState<Paso>('cargando')
@@ -14,6 +14,8 @@ export default function Publico() {
   const [telefono, setTelefono] = useState('')
   const [error, setError] = useState('')
   const [enviando, setEnviando] = useState(false)
+  // El PIN con que acaba de entrar: si era el temporal de caja, no se lo volvemos a pedir para cambiarlo.
+  const [pinEntrada, setPinEntrada] = useState('')
 
   useEffect(() => {
     ;(async () => {
@@ -27,8 +29,9 @@ export default function Publico() {
         return
       }
       try {
-        setTarjeta(await api<TarjetaCliente>('/tarjeta'))
-        setPaso('tarjeta')
+        const t = await api<TarjetaCliente>('/tarjeta')
+        setTarjeta(t)
+        setPaso(t.debe_cambiar_pin ? 'nuevo-pin' : 'tarjeta')
       } catch {
         setPaso('telefono')
       }
@@ -50,7 +53,7 @@ export default function Publico() {
 
   const entrarATarjeta = (t: TarjetaCliente) => {
     setTarjeta(t)
-    setPaso('tarjeta')
+    setPaso(t.debe_cambiar_pin ? 'nuevo-pin' : 'tarjeta')
   }
 
   if (paso === 'cargando') return <div className="cargando" aria-label="Cargando" />
@@ -69,7 +72,7 @@ export default function Publico() {
       <header className="pub-cabecera">
         {negocio.tema.logo_url && <img src={negocio.tema.logo_url} alt="" />}
         <h1>{negocio.nombre}</h1>
-        {paso !== 'tarjeta' && (
+        {paso !== 'tarjeta' && paso !== 'nuevo-pin' && (
           <p>
             {negocio.tema.texto_bienvenida ??
               (negocio.recompensas.length > 1
@@ -105,7 +108,11 @@ export default function Publico() {
           enviando={enviando}
           onAtras={() => { setError(''); setPaso('telefono') }}
           onEnviar={(pin) =>
-            enviar(async () => entrarATarjeta(await api<TarjetaCliente>('/entrar', { cuerpo: { telefono, pin } })))
+            enviar(async () => {
+              const t = await api<TarjetaCliente>('/entrar', { cuerpo: { telefono, pin } })
+              setPinEntrada(pin)
+              entrarATarjeta(t)
+            })
           }
         />
       )}
@@ -123,6 +130,20 @@ export default function Publico() {
                 }),
               ),
             )
+          }
+        />
+      )}
+
+      {paso === 'nuevo-pin' && tarjeta && (
+        <FormNuevoPin
+          nombre={tarjeta.nombre}
+          pinActual={pinEntrada}
+          enviando={enviando}
+          onEnviar={(pin_actual, pin_nuevo) =>
+            enviar(async () => {
+              entrarATarjeta(await api<TarjetaCliente>('/cambiar-pin', { cuerpo: { pin_actual, pin_nuevo } }))
+              setPinEntrada('')
+            })
           }
         />
       )}
@@ -233,6 +254,36 @@ function FormRegistro(p: {
       <p style={{ textAlign: 'center', marginTop: 10 }}>
         <button type="button" className="enlace" onClick={p.onAtras}>Cambiar número</button>
       </p>
+    </form>
+  )
+}
+
+/** Después de entrar con el PIN que le dieron en caja: el cliente crea uno que solo él conozca. */
+function FormNuevoPin(p: {
+  nombre: string
+  pinActual: string // vacío si recargó la página: entonces se lo pedimos
+  enviando: boolean
+  onEnviar: (pinActual: string, pinNuevo: string) => void
+}) {
+  const [actual, setActual] = useState('')
+  const [pin, setPin] = useState('')
+  const [pin2, setPin2] = useState('')
+  const pinActual = p.pinActual || actual
+  const distintos = pin2.length === 4 && pin !== pin2
+  const valido = pinActual.length === 4 && pin.length === 4 && pin === pin2
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); if (valido) p.onEnviar(pinActual, pin) }}>
+      <h2>Crea tu PIN</h2>
+      <p className="sub">
+        {p.nombre}, entraste con el PIN que te dieron en caja. Crea uno nuevo que solo tú conozcas.
+      </p>
+      {!p.pinActual && (
+        <CampoPin etiqueta="PIN que te dieron en caja" valor={actual} onCambio={setActual} autoFocus />
+      )}
+      <CampoPin etiqueta="Tu PIN nuevo de 4 dígitos" valor={pin} onCambio={setPin} autoFocus={!!p.pinActual} />
+      <CampoPin etiqueta="Repite tu PIN nuevo" valor={pin2} onCambio={setPin2} />
+      {distintos && <p className="aviso error">Los PIN no coinciden.</p>}
+      <button className="boton" disabled={p.enviando || !valido}>Guardar y ver mi tarjeta</button>
     </form>
   )
 }
