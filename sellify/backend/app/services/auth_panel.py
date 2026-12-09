@@ -20,6 +20,10 @@ async def get_tendero(request: Request, negocio: NegocioDep, session: SessionDep
     usuario = await session.get(UsuarioTendero, int(datos["sub"]))
     if usuario is None or not usuario.activo or usuario.negocio_id != negocio.id:
         error(401, "sin_sesion")
+    # Sesión abierta antes de un cambio o reinicio de contraseña: ya no vale.
+    emitida = float(datos.get("t", datos.get("iat", 0)))  # tokens viejos (sin "t") usan iat
+    if usuario.sesiones_desde and emitida < usuario.sesiones_desde.timestamp():
+        error(401, "sin_sesion")
     return usuario
 
 

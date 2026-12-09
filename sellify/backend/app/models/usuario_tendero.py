@@ -21,4 +21,6 @@ class UsuarioTendero(Base):
     activo: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
     # Contraseña inicial generada por el CLI: se obliga a cambiarla al primer login.
     debe_cambiar_password: Mapped[bool] = mapped_column(Boolean, server_default=text("true"))
+    # Las sesiones (JWT) emitidas antes de esta fecha ya no valen: se fija al cambiar o reiniciar la contraseña.
+    sesiones_desde: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

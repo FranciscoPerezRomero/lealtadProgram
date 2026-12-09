@@ -35,6 +35,7 @@ def crear_jwt(usuario_id: int, negocio_id: int, rol: str) -> str:
         "neg": negocio_id,
         "rol": rol,
         "iat": ahora,
+        "t": ahora.timestamp(),  # iat con fracciones de segundo, para cortar sesiones con exactitud
         "exp": ahora + timedelta(hours=s.jwt_horas),
     }
     return jwt.encode(payload, s.jwt_secret, algorithm="HS256")

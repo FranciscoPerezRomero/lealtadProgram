@@ -26,7 +26,7 @@ from app.core.errores import error
 from app.core.security import hashear
 from app.models import Negocio, UsuarioTendero
 from app.models.negocio import SLUG_REGEX
-from app.services import certificados, logos, planes, recompensas
+from app.services import certificados, logos, planes, recompensas, usuarios
 
 log = logging.getLogger("sellify.admin")
 
@@ -177,6 +177,13 @@ class UsuarioIn(BaseModel):
 
 
 class ResetIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    email: Email
+    # v1.5: contraseña elegida (p. ej. la que pidió el dueño). Sin ella, se genera una temporal.
+    password: str | None = Field(default=None, min_length=usuarios.PASSWORD_MIN, max_length=200)
+
+
+class EmailIn(BaseModel):
     model_config = ConfigDict(extra="forbid")
     email: Email
 
@@ -417,20 +424,77 @@ async def crear_usuario(slug: str, datos: UsuarioIn, session: SessionDep) -> dic
     return {"email": email, "rol": datos.rol, "password_temporal": password}
 
 
+async def _usuario(session: AsyncSession, n: Negocio, email: str) -> UsuarioTendero:
+    u = await session.scalar(
+        select(UsuarioTendero).where(UsuarioTendero.negocio_id == n.id, UsuarioTendero.email == email.lower())
+    )
+    if u is None:
+        error(404, "usuario_no_encontrado")
+    return u
+
+
+@router.get("/negocios/{slug}/usuarios")
+async def listar_usuarios(slug: str, session: SessionDep) -> list[dict[str, Any]]:
+    """v1.5: dueño(s) y cajeros del negocio, activos e inactivos."""
+    n = await _por_slug(session, slug)
+    filas = await session.scalars(
+        select(UsuarioTendero)
+        .where(UsuarioTendero.negocio_id == n.id)
+        .order_by(UsuarioTendero.rol.desc(), UsuarioTendero.created_at)  # dueño primero
+    )
+    return [usuarios.vista(u) for u in filas]
+
+
 @router.post("/negocios/{slug}/usuarios/reset-password")
 async def reset_password(slug: str, datos: ResetIn, session: SessionDep) -> dict[str, Any]:
+    """Sin `password`: genera una temporal (se pide cambiarla al entrar). Con `password`: queda esa.
+
+    En los dos casos reactiva al usuario y cierra sus sesiones abiertas.
+    """
     n = await _por_slug(session, slug)
-    password = _password()
-    email = str(datos.email).lower()
-    r = await session.execute(
-        update(UsuarioTendero)
-        .where(UsuarioTendero.negocio_id == n.id, UsuarioTendero.email == email)
-        .values(password_hash=await hashear(password), debe_cambiar_password=True, activo=True)
-    )
-    if r.rowcount == 0:
-        error(404, "usuario_no_encontrado")
+    u = await _usuario(session, n, str(datos.email))
+    password = datos.password or _password()
+    await usuarios.fijar_password(u, password, temporal=datos.password is None)
+    u.activo = True
     await session.commit()
-    return {"email": email, "password_temporal": password}
+    log.info("reset-password %s: %s (%s)", slug, u.email, "elegida" if datos.password else "temporal")
+    return {
+        "email": u.email,
+        "password_temporal": None if datos.password else password,
+        "usuario": usuarios.vista(u),
+    }
+
+
+async def _usuario_activo(slug: str, email: str, activo: bool, session: AsyncSession) -> dict[str, Any]:
+    n = await _por_slug(session, slug)
+    u = await _usuario(session, n, email)
+    if not activo and u.rol == "dueno":
+        otros = await session.scalar(
+            select(func.count()).select_from(UsuarioTendero).where(
+                UsuarioTendero.negocio_id == n.id,
+                UsuarioTendero.rol == "dueno",
+                UsuarioTendero.activo,
+                UsuarioTendero.id != u.id,
+            )
+        )
+        if not otros:
+            error(409, "ultimo_dueno")  # el negocio se quedaría sin quien vea métricas y reinicie PINs
+    u.activo = activo
+    usuarios.cerrar_sesiones(u)
+    await session.commit()
+    log.info("usuario %s %s: %s", "activado" if activo else "desactivado", slug, u.email)
+    return usuarios.vista(u)
+
+
+@router.post("/negocios/{slug}/usuarios/desactivar")
+async def desactivar_usuario(slug: str, datos: EmailIn, session: SessionDep) -> dict[str, Any]:
+    """v1.5: ya no puede entrar al panel (y se cierra su sesión). No se borra."""
+    return await _usuario_activo(slug, str(datos.email), False, session)
+
+
+@router.post("/negocios/{slug}/usuarios/activar")
+async def activar_usuario(slug: str, datos: EmailIn, session: SessionDep) -> dict[str, Any]:
+    return await _usuario_activo(slug, str(datos.email), True, session)
 
 
 @router.post("/negocios/{slug}/certificado", status_code=202)

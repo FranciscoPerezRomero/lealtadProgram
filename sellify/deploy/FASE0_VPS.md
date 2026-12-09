@@ -127,6 +127,17 @@ sudo certbot certonly --webroot -w /var/www/letsencrypt -d cafeteria-lupita.sell
 
 Otros comandos: `listar`, `marcar-pago --slug X --hasta AAAA-MM-DD`, `crear-usuario`, `reset-password`, `cartel`.
 
+**Usuarios del panel de un negocio** (dueño y cajeros):
+```bash
+cd /srv/sellify/backend
+sudo -u sellify .venv/bin/python -m app.cli usuarios --slug X                    # quiénes son
+sudo -u sellify .venv/bin/python -m app.cli fijar-password --slug X --email Y    # una contraseña elegida
+sudo -u sellify .venv/bin/python -m app.cli fijar-password --slug X --todos --rol cajero   # a todos los cajeros
+sudo -u sellify .venv/bin/python -m app.cli desactivar-usuario --slug X --email Y         # ya no puede entrar
+```
+`fijar-password` pide la contraseña sin mostrarla (no queda en el historial) y cierra las sesiones abiertas.
+Con `--temporal`, se les pide cambiarla al entrar.
+
 ## 10. API de admin para Hatchway (Fase B)
 
 `instalar.sh` ya instala la cola de certificados (script root en `/usr/local/sbin/sellify-certificados`,

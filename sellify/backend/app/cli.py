@@ -6,6 +6,7 @@ Ayuda: uv run python -m app.cli -h
 
 import argparse
 import asyncio
+import getpass
 import re
 import secrets
 import subprocess
@@ -22,7 +23,7 @@ from app.core.database import SessionLocal, engine
 from app.core.security import hashear
 from app.models import Cliente, Negocio, UsuarioTendero
 from app.models.negocio import SLUG_REGEX
-from app.services import cartel, recompensas
+from app.services import cartel, recompensas, usuarios
 
 DIAS_GRACIA = 7
 DEMO_CAJERO = ("cajero@demo.mx", "demo1234")  # se publican en la landing
@@ -142,15 +143,79 @@ async def reset_password(a: argparse.Namespace) -> None:
     password = _password()
     async with SessionLocal() as s:
         n = await _negocio(s, a.slug)
-        r = await s.execute(
-            update(UsuarioTendero)
-            .where(UsuarioTendero.negocio_id == n.id, UsuarioTendero.email == a.email.lower())
-            .values(password_hash=await hashear(password), debe_cambiar_password=True, activo=True)
-        )
-        if r.rowcount == 0:
-            sys.exit(f"✗ No existe {a.email} en {a.slug}")
+        u = await _usuario(s, n, a.email)
+        await usuarios.fijar_password(u, password, temporal=True)
+        u.activo = True
         await s.commit()
-    print(f"✓ Nueva contraseña temporal para {a.email.lower()}: {password}")
+    print(f"✓ Nueva contraseña temporal para {u.email}: {password}  (sus sesiones abiertas se cerraron)")
+
+
+async def _usuario(s, n: Negocio, email: str) -> UsuarioTendero:  # type: ignore[no-untyped-def]
+    u = await s.scalar(
+        select(UsuarioTendero).where(UsuarioTendero.negocio_id == n.id, UsuarioTendero.email == email.lower())
+    )
+    if u is None:
+        sys.exit(f"✗ No existe {email} en {n.slug}  (ver: usuarios --slug {n.slug})")
+    return u
+
+
+async def listar_usuarios(a: argparse.Namespace) -> None:
+    async with SessionLocal() as s:
+        n = await _negocio(s, a.slug)
+        filas = (
+            await s.scalars(
+                select(UsuarioTendero)
+                .where(UsuarioTendero.negocio_id == n.id)
+                .order_by(UsuarioTendero.rol.desc(), UsuarioTendero.created_at)
+            )
+        ).all()
+    print(f"{'EMAIL':<36}{'ROL':<8}{'ESTADO':<10}{'CONTRASEÑA':<22}CREADO")
+    for u in filas:
+        clave = "temporal (cambiarla)" if u.debe_cambiar_password else "propia"
+        creado = u.created_at.astimezone(ZoneInfo(get_settings().zona_horaria)).strftime("%Y-%m-%d %H:%M")
+        print(f"{u.email:<36}{u.rol:<8}{'activo' if u.activo else 'INACTIVO':<10}{clave:<22}{creado}")
+
+
+def _pedir_password() -> str:
+    """Se escribe sin que se vea y no queda en el historial de la terminal."""
+    p1 = getpass.getpass(f"Nueva contraseña (mínimo {usuarios.PASSWORD_MIN} caracteres): ")
+    if len(p1) < usuarios.PASSWORD_MIN:
+        sys.exit(f"✗ Debe tener al menos {usuarios.PASSWORD_MIN} caracteres")
+    if getpass.getpass("Repítela: ") != p1:
+        sys.exit("✗ No coinciden")
+    return p1
+
+
+async def fijar_password(a: argparse.Namespace) -> None:
+    async with SessionLocal() as s:
+        n = await _negocio(s, a.slug)
+        if a.todos:
+            q = select(UsuarioTendero).where(UsuarioTendero.negocio_id == n.id, UsuarioTendero.activo)
+            if a.rol:
+                q = q.where(UsuarioTendero.rol == a.rol)
+            elegidos = list((await s.scalars(q)).all())
+        else:
+            elegidos = [await _usuario(s, n, a.email)]
+        if not elegidos:
+            sys.exit("✗ No hay usuarios activos que coincidan")
+        print("Se cambiará la contraseña de:", ", ".join(f"{u.email} ({u.rol})" for u in elegidos))
+        password = _pedir_password()
+        for u in elegidos:
+            await usuarios.fijar_password(u, password, temporal=a.temporal)
+            u.activo = True
+        await s.commit()
+    extra = "; al entrar se les pedirá cambiarla" if a.temporal else ""
+    print(f"✓ Contraseña cambiada a {len(elegidos)} usuario(s){extra}. Sus sesiones abiertas se cerraron.")
+
+
+async def usuario_activo(a: argparse.Namespace, activo: bool) -> None:
+    async with SessionLocal() as s:
+        n = await _negocio(s, a.slug)
+        u = await _usuario(s, n, a.email)
+        u.activo = activo
+        usuarios.cerrar_sesiones(u)
+        await s.commit()
+    print(f"✓ {u.email}: {'activado' if activo else 'desactivado (ya no puede entrar al panel)'}")
 
 
 async def marcar_pago(a: argparse.Namespace) -> None:
@@ -289,6 +354,22 @@ def _parser() -> argparse.ArgumentParser:
     r.add_argument("--slug", required=True)
     r.add_argument("--email", required=True)
 
+    v = sub.add_parser("usuarios", help="Dueño y cajeros de un negocio")
+    v.add_argument("--slug", required=True)
+
+    f = sub.add_parser("fijar-password", help="Poner una contraseña elegida (se escribe sin que se vea)")
+    f.add_argument("--slug", required=True)
+    quien = f.add_mutually_exclusive_group(required=True)
+    quien.add_argument("--email", help="un usuario")
+    quien.add_argument("--todos", action="store_true", help="todos los usuarios activos del negocio")
+    f.add_argument("--rol", choices=["cajero", "dueno"], help="con --todos: solo cajeros o solo dueños")
+    f.add_argument("--temporal", action="store_true", help="pedirles cambiarla al entrar")
+
+    for nombre in ("activar-usuario", "desactivar-usuario"):
+        x = sub.add_parser(nombre)
+        x.add_argument("--slug", required=True)
+        x.add_argument("--email", required=True)
+
     m = sub.add_parser("marcar-pago", help="Registrar pago (y reactivar)")
     m.add_argument("--slug", required=True)
     m.add_argument("--hasta", required=True, type=_fecha)
@@ -314,6 +395,10 @@ async def _main(argv: list[str] | None = None) -> None:
         "crear-negocio": crear_negocio,
         "crear-usuario": crear_usuario,
         "reset-password": reset_password,
+        "usuarios": listar_usuarios,
+        "fijar-password": fijar_password,
+        "activar-usuario": lambda a: usuario_activo(a, True),
+        "desactivar-usuario": lambda a: usuario_activo(a, False),
         "marcar-pago": marcar_pago,
         "activar": lambda a: cambiar_activo(a, True),
         "desactivar": lambda a: cambiar_activo(a, False),

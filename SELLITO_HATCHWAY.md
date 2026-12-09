@@ -1,8 +1,8 @@
 # Sellito ↔ Hatchway: todo lo que el agente de Hatchway necesita saber
 
 > **Para:** el agente que trabaja en `~/Projects/hatchway`.
-> **Fecha:** 2026-12-07. **Contrato de la API de admin: v1.4** (paquete Pro). Está programado y probado en Sellito;
-> **en producción sigue v1.3 hasta que el usuario despliegue.**
+> **Fecha:** 2026-12-08. **Contrato de la API de admin: v1.5** (usuarios del negocio). v1.4 (paquete Pro) ya está en
+> producción; v1.5 está programado y probado, y llega a producción con el siguiente despliegue.
 > Este documento junta en uno solo todo lo que se te pasó antes: plan de integración, pendientes, Fase C,
 > Fase 2 y contexto. Esos documentos ya no existen. **Si algo de aquí contradice un mensaje viejo, manda este documento.**
 > Qué incluye cada paquete y qué hacer en Hatchway para el Pro (C.5): [`SELLITO_PAQUETE_INTERMEDIO.md`](SELLITO_PAQUETE_INTERMEDIO.md).
@@ -20,6 +20,7 @@
 | **C** | Módulo "Sellos" en Hatchway (alta, pagos, accesos, QR y cartel) | ✅ App de escritorio publicada; primer negocio dado de alta (según el usuario) |
 | **C.4** | Logo del negocio (contrato v1.3) | ✅ Sellito en producción desde 2026-12-04. Hatchway: en curso (sección 6) |
 | **C.5** | Paquete Pro (contrato v1.4) | ⏳ **Sellito listo, falta desplegarlo.** Puedes programarlo ya; pruébalo contra producción cuando el usuario confirme el despliegue ([`SELLITO_PAQUETE_INTERMEDIO.md`](SELLITO_PAQUETE_INTERMEDIO.md), sección 3) |
+| **C.6** | Usuarios del negocio: ver dueño y cajeros, poner contraseña, desactivar (contrato v1.5) | ⏳ **Sellito listo, falta desplegarlo.** Hatchway: pendiente (sección 6.5) |
 | **D** | Reportes con ingreso recurrente | ❌ Pendiente (sección 8) |
 
 ---
@@ -87,7 +88,7 @@ Es una tarjeta de sellos digital para negocios locales, como cafeterías o barbe
 
 ---
 
-## 4. API de admin de Sellito (contrato v1.4)
+## 4. API de admin de Sellito (contrato v1.5)
 
 ### 4.1 Conexión
 
@@ -166,7 +167,9 @@ Sellito desactiva solo un negocio **7 días** después de vencido. Desactivado, 
 | POST | `/negocios/{slug}/pago` | `{"pagado_hasta":"2027-02-01","referencia":"hatchway-payment-123"}` | `Negocio` | 404, 422 |
 | POST | `/negocios/{slug}/activar` · `/desactivar` | — | `Negocio` | 404 |
 | POST | `/negocios/{slug}/usuarios` | `{"email":"...","rol":"cajero"}` (`dueno` o `cajero`) | **201** `{email, rol, password_temporal}` | 409 `email_ocupado` |
-| POST | `/negocios/{slug}/usuarios/reset-password` | `{"email":"..."}` | `{email, password_temporal}` | 404 `usuario_no_encontrado` |
+| GET | `/negocios/{slug}/usuarios` | — (v1.5) | `Usuario[]` (sección 6.5), dueño primero | 404 |
+| POST | `/negocios/{slug}/usuarios/reset-password` | `{"email":"..."}` o, v1.5, `{"email":"...","password":"..."}` (≥ 8) | `{email, password_temporal, usuario}` | 404 `usuario_no_encontrado`, 422 |
+| POST | `/negocios/{slug}/usuarios/desactivar` · `/activar` | `{"email":"..."}` (v1.5) | `Usuario` | 404, 409 `ultimo_dueno` |
 | POST | `/negocios/{slug}/certificado` | — | **202** `Negocio` | 404 |
 | PUT | `/negocios/{slug}/logo` | **imagen cruda** (sección 6) | `Negocio` | 413, 415, 422, 404 |
 | DELETE | `/negocios/{slug}/logo` | — | `Negocio` | 404 |
@@ -394,6 +397,36 @@ Después del despliegue:
 3. Abre esa URL: se debe ver el logo.
 4. Abre la tarjeta en un celular: el logo aparece en el encabezado.
 
+### 6.5 C.6: usuarios del negocio (contrato v1.5)
+
+**Por qué:** con el primer cliente real se reinició por error la contraseña de una cuenta que no era. Hatchway no
+podía ver qué usuarios tiene un negocio ni a quién le estaba cambiando la contraseña.
+
+**Objeto `Usuario`:**
+```jsonc
+{ "email": "cajero@cafe.mx", "rol": "cajero", "activo": true, "debe_cambiar_password": false,
+  "created_at": "2026-12-08T10:00:00-06:00" }
+```
+
+**Endpoints** (tabla 4.3):
+- `GET /negocios/{slug}/usuarios`: todos, activos e inactivos; el dueño primero.
+- `POST /usuarios/reset-password`:
+  - **sin `password`** (como antes): genera una temporal; al entrar se le pide cambiarla;
+  - **con `password`** (v1.5, mínimo 8): queda esa contraseña, sin pedir cambiarla, y `password_temporal` viene `null`;
+  - en los dos casos **reactiva al usuario y cierra todas sus sesiones abiertas**.
+- `POST /usuarios/desactivar` y `/activar`: desactivar le impide entrar y cierra su sesión; no se borra.
+  No se puede desactivar al único dueño activo (`409 ultimo_dueno`).
+
+**Cambio de comportamiento (v1.5):** cambiar, reiniciar o desactivar **cierra las sesiones abiertas** de ese usuario.
+Antes, una sesión abierta seguía funcionando hasta 12 horas aunque se reiniciara la contraseña.
+
+**App Flutter** (el diseño es tuyo):
+- en el detalle del negocio, una sección **"Usuarios"** con la lista (correo, rol, activo, si la contraseña es temporal);
+- por usuario: **"Poner contraseña"** (campo opcional; vacío = generar temporal), **"Desactivar"** / **"Activar"**;
+- **siempre mostrar a qué correo y rol se aplica antes de confirmar**: *"¿Cambiar la contraseña de cajero@cafe.mx (cajero)?"*;
+- después de cambiarla, avisar: *"Se cerró su sesión en todos sus dispositivos."*;
+- la contraseña elegida no se guarda en Hatchway ni en sus logs: solo viaja en la petición.
+
 ---
 
 ## 7. Lo que no existe en Sellito (no buscarlo)
@@ -433,4 +466,5 @@ Después del despliegue:
 | v1.1 | 2026-12-02 | Cambios de nombre:<br>• `tema.icono` → `icono_sello`<br>• `bienvenida` → `texto_bienvenida`<br>Novedades:<br>• certificado `ninguno`<br>• `PATCH` acepta `pagado_hasta` y fusiona<br>• errores `401` y `503`<br>• ya no hay endpoints de cartel |
 | v1.2 | 2026-12-03 | `recompensas` (varias por negocio) |
 | v1.3 | 2026-12-03 | `PUT`/`DELETE /logo` y campo `logo` |
-| v1.4 | 2026-12-07 (falta desplegar) | Paquete Pro:<br>• `funciones`, `doble_sello_dias` y `sello` en el `Negocio`<br>• `PUT`/`DELETE /sello`<br>• `422 requiere_plan`<br>• el plan `premium` ya no existe |
+| v1.4 | 2026-12-07 | Paquete Pro:<br>• `funciones`, `doble_sello_dias` y `sello` en el `Negocio`<br>• `PUT`/`DELETE /sello`<br>• `422 requiere_plan`<br>• el plan `premium` ya no existe |
+| v1.5 | 2026-12-08 (falta desplegar) | Usuarios del negocio:<br>• `GET /usuarios`<br>• `reset-password` acepta `password` y devuelve `usuario`<br>• `POST /usuarios/desactivar` y `/activar`<br>• cambiar o reiniciar contraseña cierra las sesiones abiertas |
