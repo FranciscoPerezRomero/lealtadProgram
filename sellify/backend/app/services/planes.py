@@ -15,7 +15,7 @@ from app.core.errores import error
 from app.models import Negocio
 
 PLANES = ("basico", "pro")
-FUNCIONES = ("sello_personalizado", "metricas_dia", "premios_intermedios", "doble_sello")
+FUNCIONES = ("sello_personalizado", "metricas_dia", "premios_intermedios", "doble_sello", "ingles")
 POR_PLAN: dict[str, frozenset[str]] = {
     "basico": frozenset(),
     "pro": frozenset(FUNCIONES),
@@ -36,12 +36,22 @@ def exigir(n: Negocio, funcion: str) -> None:
         error(422, "requiere_plan", funcion=funcion, plan_minimo="pro")
 
 
+def ingles(n: Negocio) -> bool:
+    """¿La tarjeta se ofrece también en inglés? (lo activó el negocio y su plan lo incluye)."""
+    return (n.ingles or n.es_demo) and tiene(n, "ingles")  # la demo lo enseña siempre
+
+
 def tema(n: Negocio) -> dict[str, Any]:
-    """El tema que se muestra: sin el sello personalizado si el plan no lo incluye."""
+    """El tema que se muestra: sin lo que el plan no incluye (imagen del sello, textos en inglés).
+
+    El emoji del sello (`icono_sello`) es de todos los planes; solo la imagen (`sello_url`) es de Pro.
+    """
     t = dict(n.tema or {})
     if not tiene(n, "sello_personalizado"):
-        t.pop("icono_sello", None)
         t.pop("sello_url", None)
+    if not ingles(n) or not t.get("texto_bienvenida_en"):
+        t.pop("texto_bienvenida_en", None)
+    t.pop("colores_logo", None)  # solo le sirve a Hatchway
     return t
 
 

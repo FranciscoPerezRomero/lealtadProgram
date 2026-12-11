@@ -34,7 +34,7 @@
 }
 .pub-cabecera p {
   margin: 10px auto 0; max-width: 28ch;
-  font-family: var(--mano); font-weight: 600; font-size: 1.5rem; line-height: 1.1;
+  font-family: var(--mano); font-weight: 600; font-size: 1.05rem; line-height: 1.1;
 }
 
 .pub h2 {
@@ -51,7 +51,7 @@
 
 /* --- Tarjeta ------------------------------------------------------------- */
 .saludo {
-  margin: 0 0 14px; font-family: var(--mano); font-weight: 600; font-size: 1.9rem; line-height: 1;
+  margin: 0 0 14px; font-family: var(--mano); font-weight: 600; font-size: 1.3rem; line-height: 1;
   rotate: -2deg; transform-origin: left;
 }
 .saludo strong { color: var(--tinta); }
@@ -95,7 +95,7 @@
 
 .progreso {
   text-align: center; margin: 16px 0 22px;
-  font-family: var(--mano); font-weight: 600; font-size: 1.65rem; line-height: 1.05; color: var(--tinta);
+  font-family: var(--mano); font-weight: 600; font-size: 1.15rem; line-height: 1.05; color: var(--tinta);
 }
 
 .recompensas { list-style: none; padding: 0; margin: -6px 0 24px; display: grid; gap: 8px; }
@@ -109,7 +109,7 @@
   background: var(--acento); color: #222; font-stretch: 75%; font-weight: 800; font-size: 1.1rem;
 }
 .recompensas span { font-weight: 600; }
-.recompensas small { font-family: var(--mano); font-weight: 600; font-size: 1.25rem; color: var(--tinta); }
+.recompensas small { font-family: var(--mano); font-weight: 600; font-size: 0.9rem; color: var(--tinta); }
 .recompensas li.canjeado { opacity: 0.55; }
 .recompensas li.canjeado span { text-decoration: line-through; }
 .recompensas li.disponible { border-color: var(--primario); background: var(--acento); }
@@ -134,7 +134,7 @@
   border: 2px solid var(--canto); box-shadow: 0 5px 0 var(--canto);
 }
 .qr svg { width: 220px; height: 220px; display: block; margin: 0 auto 8px; }
-.qr p { margin: 0; font-family: var(--mano); font-weight: 600; font-size: 1.35rem; line-height: 1.1; color: #333; }
+.qr p { margin: 0; font-family: var(--mano); font-weight: 600; font-size: 0.95rem; line-height: 1.1; color: #333; }
 
 .pausado { text-align: center; padding: 30px 10px; }
 .pausado .icono { font-size: 3rem; }
@@ -149,7 +149,7 @@
 .doble-sello {
   width: fit-content; margin: -10px auto 22px; padding: 6px 16px 8px;
   border-radius: 999px; rotate: -2deg; text-align: center;
-  font-family: var(--mano); font-weight: 600; font-size: 1.35rem; line-height: 1.1;
+  font-family: var(--mano); font-weight: 600; font-size: 0.95rem; line-height: 1.1;
   background: var(--acento); color: #222;
 }
 .doble-sello.hoy {
@@ -157,3 +157,20 @@
   box-shadow: var(--relieve), 0 4px 0 color-mix(in srgb, var(--primario) 55%, #000);
 }
 .sellos .sello img { width: 72%; height: 72%; object-fit: contain; pointer-events: none; }
+
+/* Piezas que solo usan algunos estilos (estilos-tarjeta.css). En el clásico no existen:
+   .carton y .plastico no agregan caja y lo demás no se ve. */
+.carton, .plastico { display: contents; }
+.cuenta, .barra, .adorno, .pub-tipo, .pub-estrella { display: none; }
+
+/* Botón ES / EN (tarjeta bilingüe, Pro): pastilla fija arriba a la derecha, legible en cualquier estilo. */
+.pub { position: relative; }
+.idioma {
+  position: absolute; z-index: 2; top: calc(10px + env(safe-area-inset-top)); right: 0;
+  padding: 6px 12px; border: 0; border-radius: 999px; cursor: pointer;
+  background: rgba(255, 255, 255, 0.92); color: #1c1917;
+  font-size: 0.82rem; font-weight: 700; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+}
+.idioma:focus-visible { outline: 3px solid var(--texto); outline-offset: 2px; }
+/* Con el botón de idioma, la cabecera baja un poco para que el nombre no quede debajo de él. */
+.pub.con-idioma .pub-cabecera { padding-top: calc(48px + env(safe-area-inset-top)); }

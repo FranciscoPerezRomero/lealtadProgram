@@ -125,6 +125,12 @@ sudo -u sellify .venv/bin/python -m app.cli crear-negocio --slug cafeteria-lupit
 sudo certbot certonly --webroot -w /var/www/letsencrypt -d cafeteria-lupita.sellos.plicdreft.com --non-interactive
 ```
 
+**Después de desplegar los estilos de tarjeta (v1.6), una sola vez:** saca los colores de los logos que ya estaban subidos,
+para que Hatchway pueda sugerirlos como fondo:
+```bash
+cd /srv/sellify/backend && sudo -u sellify .venv/bin/python -m app.cli colores-logo
+```
+
 Otros comandos: `listar`, `marcar-pago --slug X --hasta AAAA-MM-DD`, `crear-usuario`, `reset-password`, `cartel`.
 
 **Usuarios del panel de un negocio** (dueño y cajeros):

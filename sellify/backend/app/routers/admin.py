@@ -54,13 +54,19 @@ _COLOR = r"^#[0-9a-fA-F]{6}$"
 Email = Annotated[str, Field(pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$", max_length=200)]
 
 
+# Estilo de la tarjeta (v1.6). Todos los planes. Sin estilo = "clasico".
+Estilo = Literal["clasico", "limpio", "retro", "papel_picado", "perforado", "neon"]
+
+
 class Tema(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    estilo: Estilo | None = None
     color_primario: str | None = Field(default=None, pattern=_COLOR)
     color_secundario: str | None = Field(default=None, pattern=_COLOR)
     color_texto: str | None = Field(default=None, pattern=_COLOR)
     icono_sello: str | None = Field(default=None, max_length=8)
     texto_bienvenida: str | None = Field(default=None, max_length=200)
+    texto_bienvenida_en: str | None = Field(default=None, max_length=200)  # v1.7; "" la borra
 
 
 class DatosLegales(BaseModel):
@@ -83,6 +89,7 @@ class Recompensa(BaseModel):
     model_config = ConfigDict(extra="forbid")
     sellos: int = Field(ge=1, le=recompensas.MAX_SELLOS)
     premio: str = Field(min_length=1, max_length=recompensas.MAX_PREMIO)
+    premio_en: str | None = Field(default=None, max_length=recompensas.MAX_PREMIO)  # v1.7, opcional
 
 
 Recompensas = Annotated[list[Recompensa], Field(min_length=1, max_length=recompensas.MAX_RECOMPENSAS)]
@@ -108,6 +115,7 @@ class NegocioCrear(BaseModel):
     email_dueno: Email
     horas_entre_sellos: int = Field(default=4, ge=0, le=168)
     plan: Plan = "basico"
+    ingles: bool = False  # v1.7 (Pro): tarjeta también en inglés
     pagado_hasta: date | None = None
     tema: Tema = Tema()
     datos_legales: DatosLegales = DatosLegales()
@@ -148,6 +156,7 @@ class NegocioEditar(BaseModel):
     recompensas: Recompensas | None = None  # reemplaza la lista completa
     horas_entre_sellos: int | None = Field(default=None, ge=0, le=168)
     plan: Plan | None = None
+    ingles: bool | None = None
     pagado_hasta: date | None = None
     tema: Tema | None = None
     datos_legales: DatosLegales | None = None
@@ -243,6 +252,7 @@ def _vista(n: Negocio, metricas: dict[str, int], hoy: date) -> dict[str, Any]:
         # Lo guardado, aunque el plan no lo incluya (ver `funciones` para saber qué se aplica).
         "recompensas": recompensas.lista(n, guardadas=True),
         "doble_sello_dias": sorted(n.doble_sello_dias or []),
+        "ingles": n.ingles,
         "funciones": planes.funciones(n),
         "horas_entre_sellos": n.horas_entre_sellos,
         "tema": n.tema or {},
@@ -264,18 +274,28 @@ def _absoluta(n: Negocio, ruta: str | None) -> str | None:
 
 
 def _exigir_plan(
-    n: Negocio, *, icono_antes: str | None = None, intermedios_antes: list[Any] | None = None, dias_antes: list[int] | None = None
+    n: Negocio,
+    *,
+    intermedios_antes: list[Any] | None = None,
+    dias_antes: list[int] | None = None,
+    ingles_antes: bool = False,
 ) -> None:
     """Rechaza (422 requiere_plan) fijar algo que el plan del negocio no incluye.
 
     Volver a mandar lo que ya estaba guardado no cuenta como fijarlo: así Hatchway puede guardar
     el negocio completo después de bajarlo de plan sin que falle.
+
+    `tema.icono_sello` (el emoji) no se revisa: es de todos los planes. Solo la imagen del sello
+    (`PUT /sello`) exige `sello_personalizado`.
     """
-    icono = (n.tema or {}).get("icono_sello")
-    if icono and icono != icono_antes:
-        planes.exigir(n, "sello_personalizado")
-    if n.premios_intermedios and n.premios_intermedios != (intermedios_antes or []):
+    # Agregar o cambiar solo la traducción (premio_en) de un intermedio no cuenta como fijarlo.
+    def sin_en(lista: list[Any]) -> list[tuple[Any, Any]]:
+        return [(r["sellos"], r["premio"]) for r in lista]
+
+    if n.premios_intermedios and sin_en(n.premios_intermedios) != sin_en(intermedios_antes or []):
         planes.exigir(n, "premios_intermedios")
+    if n.ingles and not ingles_antes:
+        planes.exigir(n, "ingles")
     if n.doble_sello_dias and sorted(n.doble_sello_dias) != sorted(dias_antes or []):
         planes.exigir(n, "doble_sello")
 
@@ -331,6 +351,7 @@ async def crear(datos: NegocioCrear, session: SessionDep) -> dict[str, Any]:
         tema=_limpio(datos.tema),
         datos_legales=_limpio(datos.datos_legales),
         doble_sello_dias=datos.doble_sello_dias,
+        ingles=datos.ingles,
         es_demo=False,
     )
     recompensas.aplicar(n, datos.lista_recompensas())
@@ -351,9 +372,9 @@ async def crear(datos: NegocioCrear, session: SessionDep) -> dict[str, Any]:
 async def editar(slug: str, datos: NegocioEditar, session: SessionDep) -> dict[str, Any]:
     n = await _por_slug(session, slug)
     antes = {
-        "icono_antes": (n.tema or {}).get("icono_sello"),
         "intermedios_antes": list(n.premios_intermedios or []),
         "dias_antes": list(n.doble_sello_dias or []),
+        "ingles_antes": n.ingles,
     }
     cambios = datos.model_dump(exclude_unset=True)
     if "recompensas" in cambios:
@@ -539,7 +560,7 @@ async def subir_logo(slug: str, request: Request, session: SessionDep) -> dict[s
 @router.delete("/negocios/{slug}/logo")
 async def borrar_logo(slug: str, session: SessionDep) -> dict[str, Any]:
     n = await _por_slug(session, slug)
-    n.tema = {k: v for k, v in (n.tema or {}).items() if k not in ("logo_url", "iconos_app")}
+    n.tema = {k: v for k, v in (n.tema or {}).items() if k not in ("logo_url", "iconos_app", "colores_logo")}
     await session.commit()
     logos.borrar(n.slug)
     return await _responder(session, n)

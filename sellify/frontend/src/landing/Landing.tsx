@@ -1,4 +1,5 @@
-import { useEffect, type CSSProperties } from 'react'
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import type { Estilo } from '../api'
 import './landing.css'
 
 const base = import.meta.env.VITE_DOMINIO_BASE || 'sellos.plicdreft.com'
@@ -17,9 +18,10 @@ const planes = [
     resumen: 'Todo para empezar a dar sellos mañana.',
     incluye: [
       'Página con los colores de tu negocio',
+      '6 estilos de tarjeta para elegir: clásico, limpio, retro, papel picado, perforado o neón',
       'Tu logo y tu mensaje de bienvenida',
       'Panel para escanear y dar sellos',
-      'Tarjeta digital con sello ★',
+      'Tarjeta digital con el emoji de sello que elijas: ☕, 🍩, ★…',
       'Un premio al completar la tarjeta',
       'QR impreso para caja o barra',
       'Tu logo como ícono en el celular del cliente',
@@ -36,6 +38,7 @@ const planes = [
       'Doble sello en los días que tú elijas, como los martes',
       'Sello con tu propia imagen, como tu logo',
       'Métricas: clientes registrados y premios entregados',
+      'Tarjeta en español e inglés para tus clientes extranjeros',
     ],
   },
 ]
@@ -52,6 +55,103 @@ function BotonContacto({ variante = 'wa' }: { variante?: 'wa' | 'claro' }) {
     <a className={`l-boton ${variante}`} href={`https://wa.me/${whatsapp}?text=${mensajeWa}`} target="_blank" rel="noreferrer">
       Escríbeme por WhatsApp
     </a>
+  )
+}
+
+// Los 6 estilos de tarjeta, con el tipo de negocio al que le quedan (la muestra usa uno así).
+const estilos: { clave: Estilo; nombre: string; texto: string }[] = [
+  { clave: 'clasico', nombre: 'Clásico', texto: 'Toldo de tienda y sellos puestos a mano. Para cafés y fondas.' },
+  { clave: 'limpio', nombre: 'Limpio', texto: 'Blanco y ordenado, con barra de avance. Para estéticas y consultorios.' },
+  { clave: 'retro', nombre: 'Retro', texto: 'Cartulina con timbre postal y máquina de escribir. Para panaderías.' },
+  { clave: 'papel_picado', nombre: 'Papel picado', texto: 'Cartel de feria con banderitas. Para paleterías y taquerías.' },
+  { clave: 'perforado', nombre: 'Perforado', texto: 'Tarjeta de plástico: cada sello es un hoyo. Para barberías y gimnasios.' },
+  { clave: 'neon', nombre: 'Neón', texto: 'Letrero luminoso en una pared oscura. Para bares y lugares de noche.' },
+]
+const colores = ['#7a3b12', '#2f7d4a', '#34b89a', '#7c3aed', '#1e3a5f', '#e11d74']
+
+function BotonEstilo({ e, activo, onElegir }: { e: (typeof estilos)[number]; activo: boolean; onElegir: () => void }) {
+  return (
+    <li>
+      <button type="button" className="l-estilo" aria-pressed={activo} onClick={onElegir}>
+        <span className={`l-mini ${e.clave}`} aria-hidden />
+        <b>{e.nombre}</b>
+        <small>{e.texto}</small>
+      </button>
+    </li>
+  )
+}
+
+/**
+ * Probador de estilos: la tarjeta de verdad (la página /muestra) dentro de un celular.
+ * Los botones le mandan el estilo, la vista y el color por postMessage, sin recargarla.
+ */
+function Estilos() {
+  const [estilo, setEstilo] = useState<Estilo>('clasico')
+  const [vista, setVista] = useState<'tarjeta' | 'telefono'>('tarjeta')
+  const [color, setColor] = useState<string | null>(null)
+  const marco = useRef<HTMLIFrameElement>(null)
+
+  const enviar = useCallback(() => {
+    marco.current?.contentWindow?.postMessage(
+      { tipo: 'sellito-muestra', estilo, vista, color: color ?? undefined },
+      location.origin,
+    )
+  }, [estilo, vista, color])
+
+  useEffect(() => {
+    enviar()
+    // Si el celular termina de cargar después de que el usuario eligió algo, se lo repetimos.
+    const alListo = (m: MessageEvent) => {
+      if (m.origin === location.origin && m.data?.tipo === 'sellito-muestra-lista') enviar()
+    }
+    addEventListener('message', alListo)
+    return () => removeEventListener('message', alListo)
+  }, [enviar])
+
+  const elegir = (e: Estilo) => {
+    setEstilo(e)
+    setColor(null)
+  }
+  const boton = (e: (typeof estilos)[number]) => (
+    <BotonEstilo key={e.clave} e={e} activo={e.clave === estilo} onElegir={() => elegir(e.clave)} />
+  )
+
+  return (
+    <section className="l-seccion l-estilos" id="estilos">
+      <h2 className="l-titulo">Elige cómo se ve tu tarjeta</h2>
+      <p className="l-bajada">
+        Los seis estilos vienen en los dos paquetes. Toca uno y míralo en el celular, también con otro color.
+      </p>
+      <div className="l-probador">
+        <ul className="l-estilos-lista">{estilos.slice(0, 3).map(boton)}</ul>
+        <div className="l-centro">
+          <div className="l-vistas" role="group" aria-label="Qué pantalla ver">
+            <button type="button" aria-pressed={vista === 'tarjeta'} onClick={() => setVista('tarjeta')}>
+              La tarjeta
+            </button>
+            <button type="button" aria-pressed={vista === 'telefono'} onClick={() => setVista('telefono')}>
+              Al entrar
+            </button>
+          </div>
+          <div className="l-telefono">
+            <iframe
+              ref={marco} src="/muestra?estilo=clasico&vista=tarjeta" loading="lazy"
+              title="Vista previa de la tarjeta en un celular"
+            />
+          </div>
+          <div className="l-colores" role="group" aria-label="Probar con otro color">
+            <span>Con otro color:</span>
+            {colores.map((c) => (
+              <button
+                key={c} type="button" aria-pressed={color === c} aria-label={`Color ${c}`}
+                style={{ '--c': c } as CSSProperties} onClick={() => setColor(c)}
+              />
+            ))}
+          </div>
+        </div>
+        <ul className="l-estilos-lista">{estilos.slice(3).map(boton)}</ul>
+      </div>
+    </section>
   )
 }
 
@@ -123,6 +223,8 @@ export default function Landing() {
         </ol>
       </section>
 
+      <Estilos />
+
       <section className="l-seccion l-porque">
         <h2 className="l-titulo">¿Por qué digital?</h2>
         <div className="l-porque-grid">
@@ -132,7 +234,7 @@ export default function Landing() {
           </p>
           <ul className="l-ventajas">
             <li><b>Funciona en cualquier celular</b>Solo necesita la cámara. También con poca señal.</li>
-            <li><b>Se ve como tu negocio</b>Tus colores, tu logo y tus premios. De 1 a 50 sellos, como tú decidas.</li>
+            <li><b>Se ve como tu negocio</b>Tus colores, tu logo, tus premios y el estilo de tarjeta que más te guste. De 1 a 50 sellos, como tú decidas.</li>
             <li><b>Sin trampas</b>Cada cliente tiene un PIN y no se pueden dar dos sellos en la misma visita.</li>
           </ul>
         </div>

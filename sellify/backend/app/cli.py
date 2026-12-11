@@ -23,7 +23,7 @@ from app.core.database import SessionLocal, engine
 from app.core.security import hashear
 from app.models import Cliente, Negocio, UsuarioTendero
 from app.models.negocio import SLUG_REGEX
-from app.services import cartel, recompensas, usuarios
+from app.services import cartel, logos, recompensas, usuarios
 
 DIAS_GRACIA = 7
 DEMO_CAJERO = ("cajero@demo.mx", "demo1234")  # se publican en la landing
@@ -262,6 +262,23 @@ async def listar(_a: argparse.Namespace) -> None:
         print(f"{f.slug:<24}{f.plan:<9}{'activo' if f.activo else 'INACTIVO':<10}{pago:<15}{f.clientes:>8}  {f.nombre}")
 
 
+async def colores_logo(_a: argparse.Namespace) -> None:
+    """Calcula `tema.colores_logo` de los logos subidos antes de que existiera (se corre una vez)."""
+    async with SessionLocal() as s:
+        for n in (await s.scalars(select(Negocio).order_by(Negocio.id))).all():
+            tema = n.tema or {}
+            if not tema.get("logo_url") or "colores_logo" in tema:
+                continue
+            try:
+                c = logos.colores_del_archivo(n.slug, tema["logo_url"])
+            except OSError as e:
+                print(f"✗ {n.slug}: no se pudo leer el logo ({e})")
+                continue
+            n.tema = {**tema, "colores_logo": c}
+            print(f"✓ {n.slug}: {' '.join(c) or '(sin colores)'}")
+        await s.commit()
+
+
 async def cartel_cmd(a: argparse.Namespace) -> None:
     async with SessionLocal() as s:
         n = await _negocio(s, a.slug)
@@ -384,6 +401,7 @@ def _parser() -> argparse.ArgumentParser:
     k.add_argument("--slug", required=True)
     k.add_argument("--carteles", default="carteles")
 
+    sub.add_parser("colores-logo", help="Sacar los colores de los logos ya subidos (una vez)")
     sub.add_parser("reset-demo", help="Borrar clientes del negocio demo")
     sub.add_parser("tareas-diarias", help="Vencimientos + reset demo (lo corre systemd)")
     return p
@@ -404,6 +422,7 @@ async def _main(argv: list[str] | None = None) -> None:
         "desactivar": lambda a: cambiar_activo(a, False),
         "listar": listar,
         "cartel": cartel_cmd,
+        "colores-logo": colores_logo,
         "reset-demo": reset_demo,
         "tareas-diarias": tareas_diarias,
     }

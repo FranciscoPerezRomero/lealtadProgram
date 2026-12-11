@@ -16,13 +16,16 @@
 | Página con los colores del negocio | ✅ | ✅ |
 | **Logo** del negocio | ✅ | ✅ |
 | **Mensaje de bienvenida** propio | ✅ | ✅ |
+| **6 estilos de tarjeta** (clásico, limpio, retro, papel picado, perforado, neón) | ✅ | ✅ |
 | Panel para escanear y dar sellos | ✅ | ✅ |
-| Tarjeta digital del cliente | ✅ con **sello predefinido** (★) | ✅ |
+| Tarjeta digital del cliente | ✅ | ✅ |
+| **Emoji del sello** a elegir (★ si no se elige) | ✅ | ✅ |
 | Un premio (la meta, p. ej. 10 sellos → 1 café) | ✅ | ✅ |
 | **Premios intermedios** (p. ej. 3 sellos → galleta, 10 → café) | — | ✅ |
 | QR impreso para caja o barra | ✅ | ✅ |
 | **Doble sello** en días de la semana elegidos (p. ej. los martes) | — | ✅ |
-| **Sello personalizado** (emoji o **imagen PNG**) | — | ✅ |
+| **Tarjeta en español e inglés** (botón ES / EN; premios y bienvenida traducidos) | — | ✅ |
+| **Sello con imagen propia** (**PNG** que pasa el cliente; gana sobre el emoji) | — | ✅ |
 | **Métricas del negocio** (clientes registrados, premios entregados) | — | ✅ |
 
 **Diseño personalizado** (ilustración o rediseño de marca): **no lo incluye ningún paquete.** Se refiere al negocio
@@ -32,7 +35,7 @@ con una artista de confianza y se cotiza aparte.
 
 ### Lo que cambió respecto a antes del Pro
 
-1. **El emoji del sello** (`icono_sello`) antes se podía poner en cualquier negocio. **Ahora es de Pro**, como parte del sello personalizado.
+1. **El emoji del sello** (`icono_sello`) se puede poner en cualquier negocio, también en Básico (corregido en v1.8: en v1.4 había quedado como de Pro por error). **Lo de Pro es la imagen del sello.**
 2. **Las métricas** del panel del dueño antes las veía cualquier negocio. **Ahora son de Pro**, y suman clientes registrados y premios entregados en total.
 3. **El plan ahora sí limita:** antes el campo `plan` existía pero no se usaba. Este es el cambio de fondo.
 4. **Los premios intermedios** antes se podían poner en cualquier negocio. **Ahora son de Pro**; el Básico tiene un solo premio, la meta.
@@ -58,7 +61,6 @@ con una artista de confianza y se cotiza aparte.
 - **El plan `premium` ya no existe.** La migración pasa a `pro` cualquier negocio que lo tuviera, y la API lo rechaza con `422`.
 - **Al guardar** (API de admin): fijar una opción que el plan no incluye responde
   `422 {"codigo":"requiere_plan","funcion":"sello_personalizado","plan_minimo":"pro"}`. Aplica a:
-  - fijar `tema.icono_sello`;
   - subir la imagen del sello;
   - mandar `recompensas` con más de un elemento (`"funcion":"premios_intermedios"`);
   - mandar `doble_sello_dias` con al menos un día (`"funcion":"doble_sello"`).
@@ -73,13 +75,13 @@ con una artista de confianza y se cotiza aparte.
   ```
 - **La API de admin muestra lo guardado** (`recompensas`, `tema.icono_sello`, `doble_sello_dias`, `sello`) aunque el plan no lo aplique; `funciones` dice qué se aplica.
 
-**Antes de desplegar:** revisar el plan de cada negocio real en Hatchway. Si alguno está como `basico` y se le puso emoji de sello, al desplegar se verá la ★. Hay que pasarlo a `pro` si eso es lo que paga.
+**Desde v1.8** el emoji de sello se muestra en cualquier plan, así que un negocio Básico con emoji guardado lo vuelve a ver al desplegar.
 
 ### 2.2 Sello personalizado
 
 Tiene dos modos, y la tarjeta usa el que esté puesto:
 
-- **Emoji:** `tema.icono_sello`, como hoy, pero solo en Pro.
+- **Emoji:** `tema.icono_sello`, en **todos los planes** (v1.8).
 - **Imagen PNG** (nuevo): `PUT /negocios/{slug}/sello`, con el mismo mecanismo que el logo:
   - el cuerpo es la imagen cruda (PNG o WebP; se recomienda **PNG con fondo transparente**);
   - máximo **1 MB** y mínimo 64 px, validado por contenido;
@@ -107,7 +109,7 @@ Tiene dos modos, y la tarjeta usa el que esté puesto:
 ### 2.4 Pruebas del bloque 1 (`backend/tests/test_paquete_pro.py`, todas pasan)
 
 - **La tabla de funciones:**
-  - un negocio Básico recibe `422 requiere_plan` al fijar el emoji o subir el sello;
+  - un negocio Básico recibe `422 requiere_plan` al subir la imagen del sello; el emoji sí lo acepta (v1.8);
   - Pro sí puede;
   - el `demo` puede todo.
 - **Bajar de plan:**

@@ -114,6 +114,40 @@ def _escribir(destino: Path, contenido: bytes) -> None:
     os.replace(tmp, destino)
 
 
+COLORES_MAX = 5
+_DISTANCIA_MIN = 48  # colores más parecidos que esto cuentan como uno solo
+
+
+def colores(img: Image.Image) -> list[str]:
+    """Hasta 5 colores principales del logo, del más usado al menos usado, en "#rrggbb".
+
+    Sirven para que Hatchway sugiera el color de fondo de la tarjeta. Ignora lo transparente
+    y los blancos casi puros (suelen ser el fondo del logo, no su color).
+    """
+    chico = img.convert("RGBA").copy()
+    chico.thumbnail((96, 96))
+    b = chico.tobytes()
+    pixeles = (tuple(b[i : i + 4]) for i in range(0, len(b), 4))
+    visibles = [px[:3] for px in pixeles if px[3] >= 200 and min(px[:3]) < 238]
+    if not visibles:
+        return []
+    tira = Image.new("RGB", (len(visibles), 1))
+    tira.putdata(visibles)
+    paleta = tira.quantize(colors=12, method=Image.Quantize.MEDIANCUT)
+    rgb = paleta.getpalette() or []
+    cuentas = sorted(paleta.getcolors() or [], reverse=True)
+    elegidos: list[tuple[int, int, int]] = []
+    for cuantos, i in cuentas:
+        c = (rgb[3 * i], rgb[3 * i + 1], rgb[3 * i + 2])
+        if cuantos < len(visibles) * 0.02:
+            break  # menos del 2 %: detalle o borde suavizado
+        if all(sum((a - b) ** 2 for a, b in zip(c, e, strict=True)) ** 0.5 >= _DISTANCIA_MIN for e in elegidos):
+            elegidos.append(c)
+        if len(elegidos) == COLORES_MAX:
+            break
+    return ["#{:02x}{:02x}{:02x}".format(*c) for c in elegidos]
+
+
 def guardar(slug: str, img: Image.Image, fondo_iconos: str) -> dict[str, Any]:
     """Guarda logo + íconos y borra los anteriores. Devuelve las claves para `negocio.tema`."""
     webp = io.BytesIO()
@@ -130,7 +164,17 @@ def guardar(slug: str, img: Image.Image, fondo_iconos: str) -> dict[str, Any]:
     _limpiar(carpeta, conservar=set(nuevos), sello=False)
 
     base = f"/logos/{slug}/{h}"
-    return {"logo_url": f"{base}.webp", "iconos_app": {"192": f"{base}-192.png", "512": f"{base}-512.png"}}
+    return {
+        "logo_url": f"{base}.webp",
+        "iconos_app": {"192": f"{base}-192.png", "512": f"{base}-512.png"},
+        "colores_logo": colores(img),
+    }
+
+
+def colores_del_archivo(slug: str, logo_url: str) -> list[str]:
+    """Colores de un logo ya guardado (para negocios que lo subieron antes de existir `colores_logo`)."""
+    with Image.open(_dir(slug) / Path(logo_url).name) as img:
+        return colores(img)
 
 
 def guardar_sello(slug: str, img: Image.Image) -> dict[str, Any]:

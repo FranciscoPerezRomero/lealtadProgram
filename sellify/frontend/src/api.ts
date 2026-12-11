@@ -39,12 +39,17 @@ export async function api<T>(ruta: string, opciones: { metodo?: string; cuerpo?:
 
 // --- Tipos de la API -------------------------------------------------------
 
+/** Estilo de la tarjeta (todos los planes). Sin estilo = 'clasico'. */
+export type Estilo = 'clasico' | 'limpio' | 'retro' | 'papel_picado' | 'perforado' | 'neon'
+
 export interface Tema {
+  estilo?: Estilo
   color_primario?: string
   color_secundario?: string
   color_texto?: string
   icono_sello?: string
   texto_bienvenida?: string
+  texto_bienvenida_en?: string
   logo_url?: string
   sello_url?: string // imagen del sello (Pro); gana sobre icono_sello
   iconos_app?: { '192': string; '512': string }
@@ -53,6 +58,7 @@ export interface Tema {
 export interface Recompensa {
   sellos: number
   premio: string
+  premio_en?: string // solo llega si la tarjeta ofrece inglés
 }
 
 /** Recompensa con lo que la tarjeta puede canjear ahora. La última es la meta. */
@@ -68,7 +74,7 @@ export interface DobleSello {
   hoy: boolean
 }
 
-export type Funcion = 'sello_personalizado' | 'metricas_dia' | 'premios_intermedios' | 'doble_sello'
+export type Funcion = 'sello_personalizado' | 'metricas_dia' | 'premios_intermedios' | 'doble_sello' | 'ingles'
 
 export interface InfoNegocio {
   nombre: string
@@ -77,6 +83,7 @@ export interface InfoNegocio {
   premio: string
   recompensas: Recompensa[]
   doble_sello: DobleSello | null
+  ingles: boolean // ofrece el botón ES / EN (Pro)
   activo: boolean
   es_demo: boolean
 }

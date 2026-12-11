@@ -467,8 +467,8 @@ Paquetes tal como se le explicaron al vendedor (2026-12-04). Detalle y estado en
 
 | Plan | Mensualidad | Incluye |
 |------|:-----------:|---------|
-| **Básico** | $300/mes | Página con los colores del negocio, **logo**, **mensaje de bienvenida**, panel para escanear, tarjeta digital con **sello predefinido**, **un premio** (la meta), QR impreso, ícono de la app con su logo |
-| **Pro** | $400/mes | Todo lo básico + **premios intermedios**, **doble sello** en días elegidos, **sello personalizado** (imagen PNG) y **métricas del negocio** |
+| **Básico** | $300/mes | Página con los colores del negocio, **logo**, **mensaje de bienvenida**, **6 estilos de tarjeta**, panel para escanear, tarjeta digital con **sello predefinido**, **un premio** (la meta), QR impreso, ícono de la app con su logo |
+| **Pro** | $400/mes | Todo lo básico + **premios intermedios**, **doble sello** en días elegidos, **sello personalizado** (imagen PNG), **métricas del negocio** y **tarjeta en español e inglés** |
 
 **Instalación:** no se cobra (decisión del 2026-12-04). La landing lo dice: "Sin costo de instalación y sin contrato forzoso".
 
@@ -513,7 +513,7 @@ Paquetes tal como se le explicaron al vendedor (2026-12-04). Detalle y estado en
 - [x] (adelantado a Fase 1) Métricas del día y reset de PIN para el dueño
 - [ ] Panel del dueño: cajeros, regenerar token, borrar cliente
 - [x] Subida de logo (API de admin v1.3: valida, WebP, íconos de la app); el botón va en Hatchway
-- [x] **Paquete Pro (v1.4, falta desplegar):** restricción por plan; premios intermedios, doble sello por día, sello personalizado (emoji/PNG) y métricas solo en Pro (ver SELLITO_PAQUETE_INTERMEDIO.md)
+- [x] **Paquete Pro (v1.4, falta desplegar):** restricción por plan; premios intermedios, doble sello por día, sello con imagen propia (PNG) y métricas solo en Pro; el emoji del sello es de todos los planes desde v1.8 (ver SELLITO_PAQUETE_INTERMEDIO.md)
 - [ ] Extras aprobados sin fecha: formas del sello y fondos (incl. imagen propia)
 - [x] Manifest PWA dinámico con íconos del logo (+ apple-touch-icon)
 - [x] Super admin: API de admin (`/api/admin/v1`) + cola de certificados; la interfaz es Hatchway (ver SELLITO_HATCHWAY.md)

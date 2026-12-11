@@ -1,8 +1,11 @@
 # Sellito ↔ Hatchway: todo lo que el agente de Hatchway necesita saber
 
 > **Para:** el agente que trabaja en `~/Projects/hatchway`.
-> **Fecha:** 2026-12-08. **Contrato de la API de admin: v1.5** (usuarios del negocio). v1.4 (paquete Pro) ya está en
-> producción; v1.5 está programado y probado, y llega a producción con el siguiente despliegue.
+> **Fecha:** 2026-12-08. **Contrato de la API de admin: v1.8** (v1.8: el emoji del sello pasa a todos los planes). v1.4 (paquete Pro) ya está en
+> producción; v1.5 (usuarios), v1.6 (estilos), v1.7 (inglés) y v1.8 (emoji en Básico) están programados y probados, y llegan a producción
+> con el siguiente despliegue.
+> **Pedido actual para Hatchway: C.6, C.7 y C.8** (secciones 6.5, 6.6 y 6.7). Se pueden hacer en una sola entrega.
+> El cambio de v1.8 en Hatchway (emoji sin candado en `sello_detail_screen.dart`) ya está hecho; falta compilarlo en Windows.
 > Este documento junta en uno solo todo lo que se te pasó antes: plan de integración, pendientes, Fase C,
 > Fase 2 y contexto. Esos documentos ya no existen. **Si algo de aquí contradice un mensaje viejo, manda este documento.**
 > Qué incluye cada paquete y qué hacer en Hatchway para el Pro (C.5): [`SELLITO_PAQUETE_INTERMEDIO.md`](SELLITO_PAQUETE_INTERMEDIO.md).
@@ -21,6 +24,8 @@
 | **C.4** | Logo del negocio (contrato v1.3) | ✅ Sellito en producción desde 2026-12-04. Hatchway: en curso (sección 6) |
 | **C.5** | Paquete Pro (contrato v1.4) | ⏳ **Sellito listo, falta desplegarlo.** Puedes programarlo ya; pruébalo contra producción cuando el usuario confirme el despliegue ([`SELLITO_PAQUETE_INTERMEDIO.md`](SELLITO_PAQUETE_INTERMEDIO.md), sección 3) |
 | **C.6** | Usuarios del negocio: ver dueño y cajeros, poner contraseña, desactivar (contrato v1.5) | ⏳ **Sellito listo, falta desplegarlo.** Hatchway: pendiente (sección 6.5) |
+| **C.7** | Estilos de tarjeta y color de fondo sugerido del logo (contrato v1.6) | ⏳ **Sellito listo, falta desplegarlo.** Hatchway: pendiente (sección 6.6) |
+| **C.8** | Tarjeta en español e inglés (Pro, contrato v1.7) | ⏳ **Sellito listo, falta desplegarlo.** Hatchway: pendiente (sección 6.7) |
 | **D** | Reportes con ingreso recurrente | ❌ Pendiente (sección 8) |
 
 ---
@@ -88,7 +93,7 @@ Es una tarjeta de sellos digital para negocios locales, como cafeterías o barbe
 
 ---
 
-## 4. API de admin de Sellito (contrato v1.5)
+## 4. API de admin de Sellito (contrato v1.7)
 
 ### 4.1 Conexión
 
@@ -114,7 +119,8 @@ Es una tarjeta de sellos digital para negocios locales, como cafeterías o barbe
   "url": "https://cafeteria-lupita.sellos.plicdreft.com",  // lo que codifica el QR
   "plan": "basico",                               // basico | pro ("premium" ya no existe: da 422)
   "funciones": {                                  // v1.4: qué aplica el plan; úsalo para bloquear la interfaz
-    "sello_personalizado": false, "metricas_dia": false, "premios_intermedios": false, "doble_sello": false
+    "sello_personalizado": false, "metricas_dia": false, "premios_intermedios": false, "doble_sello": false,
+    "ingles": false                               // v1.7
   },
   "activo": true,
   "pagado_hasta": "2027-01-01",                   // null si nunca ha pagado
@@ -124,18 +130,25 @@ Es una tarjeta de sellos digital para negocios locales, como cafeterías o barbe
   "recompensas": [                                // 1–5, ordenadas; la última es la meta. Lo GUARDADO: en Básico
                                                   // los intermedios se conservan pero no se aplican
     { "sellos": 2,  "premio": "1 sticker" },
-    { "sellos": 10, "premio": "1 refresco" }
+    { "sellos": 10, "premio": "1 refresco", "premio_en": "1 soda" }   // v1.7: premio_en opcional (inglés)
   ],
   "horas_entre_sellos": 4,                        // 0–168
+  "ingles": false,                                // v1.7 (Pro): la tarjeta se ofrece también en inglés
   "doble_sello_dias": [2],                        // v1.4 (Pro): 1 = lunes … 7 = domingo; [] = apagado
   "sello": "https://cafeteria-lupita.sellos.plicdreft.com/logos/cafeteria-lupita/sello-9c1d2e3f4a5b.webp",  // v1.4 (Pro); null si no tiene
   "logo": "https://cafeteria-lupita.sellos.plicdreft.com/logos/cafeteria-lupita/3f9a1c0b7d2e.webp",  // null si no tiene
   "tema": {                                       // todos opcionales
+    "estilo": "retro",                            // v1.6, todos los planes: clasico | limpio | retro | papel_picado
+                                                  // | perforado | neon. Sin estilo = clasico (sección 6.6)
     "color_primario": "#6B3A2A", "color_secundario": "#F5E6D3", "color_texto": "#2C1810",
-    "icono_sello": "☕",                           // ≤ 8 caracteres. Pro
+                                                  // secundario = fondo de la página de la tarjeta
+    "icono_sello": "☕",                           // ≤ 8 caracteres. Todos los planes (v1.8)
     "texto_bienvenida": "...",                    // ≤ 200
+    "texto_bienvenida_en": "...",                 // v1.7: la misma bienvenida en inglés, ≤ 200; "" la borra
     "logo_url": "/logos/...", "iconos_app": {"192": "...", "512": "..."},  // internos, solo lectura
-    "sello_url": "/logos/.../sello-....webp"      // interno, solo lectura (v1.4)
+    "sello_url": "/logos/.../sello-....webp",     // interno, solo lectura (v1.4)
+    "colores_logo": ["#6d3fc0", "#f2c94c"]        // v1.6, solo lectura: colores principales del logo,
+                                                  // del más usado al menos (0–5). Se calcula al subir el logo
   },
   "datos_legales": { "responsable": "...", "domicilio": "...", "contacto": "..." },
   "certificado": "listo",                         // ninguno | pendiente | listo | error
@@ -188,8 +201,9 @@ Sellito desactiva solo un negocio **7 días** después de vencido. Desactivado, 
   "horas_entre_sellos": 4,             // opcional, 4 por defecto
   "plan": "basico",                    // opcional: basico | pro
   "doble_sello_dias": [2],             // opcional, solo Pro
+  "ingles": true,                      // opcional, solo Pro (v1.7)
   "pagado_hasta": "2027-01-01",        // opcional
-  "tema": { ... },                     // opcional: colores, texto_bienvenida e icono_sello (este, solo Pro)
+  "tema": { ... },                     // opcional: colores, texto_bienvenida e icono_sello
   "datos_legales": { ... }             // recomendado (aviso de privacidad)
 }
 ```
@@ -205,12 +219,13 @@ Sellito desactiva solo un negocio **7 días** después de vencido. Desactivado, 
   - **fusiona** `tema` y `datos_legales`: mandar un solo color no borra los demás;
   - **reemplaza** `recompensas` completa;
   - un campo con `null` da `422`;
-  - **solo acepta las claves editables del `tema`** (colores, `icono_sello`, `texto_bienvenida`): `logo_url` e `iconos_app` dan `422`. **No reenvíes el `tema` completo que recibiste.**
+  - **solo acepta las claves editables del `tema`** (`estilo`, colores, `icono_sello`, `texto_bienvenida`, `texto_bienvenida_en`): `logo_url`, `iconos_app`, `sello_url` y `colores_logo` dan `422`. **No reenvíes el `tema` completo que recibiste.**
 - **Funciones del Pro (v1.4).** Fijar una opción que el plan no incluye da
   `422 {"codigo":"requiere_plan","funcion":"<nombre>","plan_minimo":"pro"}`, en `POST` y en `PATCH`:
-  - `tema.icono_sello` → `sello_personalizado`; también `PUT /sello`;
+  - `PUT /sello` (la imagen del sello) → `sello_personalizado`. **`tema.icono_sello` (el emoji) se acepta en todos los planes** (v1.8);
   - `recompensas` con premios intermedios → `premios_intermedios`;
-  - `doble_sello_dias` con al menos un día → `doble_sello`.
+  - `doble_sello_dias` con al menos un día → `doble_sello`;
+  - `ingles: true` → `ingles` (v1.7). Las traducciones (`premio_en`, `texto_bienvenida_en`) se guardan en cualquier plan.
 
   Se revisa **con el plan ya actualizado**: `PATCH {"plan":"pro","doble_sello_dias":[2]}` funciona en un solo paso.
   **Volver a mandar lo que ya estaba guardado no da error**, así que guardar el formulario completo de un negocio que
@@ -429,6 +444,94 @@ Antes, una sesión abierta seguía funcionando hasta 12 horas aunque se reinicia
 
 ---
 
+### 6.6 C.7: estilos de tarjeta (contrato v1.6)
+
+**Qué es:** el negocio elige cómo se ve la tarjeta de sus clientes. Hay 6 estilos y **todos están en los dos paquetes**
+(no hay `requiere_plan`). Solo cambia la forma; los datos son los mismos en todos.
+
+| `estilo` | Nombre visible | Cómo se ve | Le queda a |
+|---|---|---|---|
+| `clasico` | Clásico | El de siempre: toldo ondulado del color del negocio, tarjeta tipo boleto, sellos girados | Cualquiera |
+| `limpio` | Limpio | Blanco, número grande con barra de avance, sellos parejos | Estéticas, consultorios, boutiques |
+| `retro` | Retro | Cartulina, tarjeta crema con borde de timbre, letra de máquina de escribir, sellos de tinta | Panaderías, cafés de barrio |
+| `papel_picado` | Papel picado | Cabecera del color del negocio con banderitas de papel picado, sellos de flor | Taquerías, paleterías, fondas |
+| `perforado` | Perforado | Tarjeta de plástico del color del negocio; cada sello es un hoyo | Barberías, gimnasios, lavados |
+| `neon` | Neón | Fondo oscuro, nombre como letrero luminoso, sellos que brillan | Bares, barberías, negocios de noche |
+
+**Se guarda** con `PATCH {"tema": {"estilo": "retro"}}` (o en el alta). Un valor desconocido da `422`. Para volver al
+de siempre, `"clasico"`.
+
+**El color de fondo es `color_secundario`.** Lo eliges tú en Hatchway; Sellito no inventa uno salvo que esté vacío:
+- **Vacío:** Sellito lo calcula del primario según el estilo (en Retro, una cartulina clara teñida del color del negocio).
+- **Neón** siempre es oscuro: si el secundario es claro, Sellito lo ignora y usa uno oscuro calculado.
+- **El texto siempre se lee:** si `color_texto` no contrasta con el fondo, la tarjeta usa blanco o casi negro.
+- En **Perforado**, el sello lleno es un hoyo: no muestra el emoji ni la imagen del sello (sí en los otros 5).
+
+**Qué hacer en Hatchway** (el diseño es tuyo):
+1. **Selector de estilo** en el detalle del negocio, con los 6 nombres de la tabla y una miniatura o descripción corta.
+2. **Muestras para el fondo (`color_secundario`)**, para elegir con un toque en vez de escribir el hex:
+   - **colores del logo:** `tema.colores_logo` (vacío si no hay logo);
+   - **cartulina clara:** 28 % del primario sobre `#EFE4D0`;
+   - **cartulina oscura:** 62 % del primario sobre `#1B120A`;
+   - **neutros:** kraft `#CFA877` y crema `#F8F5F0`.
+
+   Mezcla = `canal = p·primario + (1 − p)·base`, por canal RGB, redondeado. **No sugieras el color complementario
+   automático:** casi siempre choca (el del morado es verde amarillento).
+3. **Vista previa:** lo más fiel es un botón **"Ver tarjeta"** que abra `negocio.url` (el negocio demo sirve para
+   enseñar los estilos). Si haces una vista previa propia, que sea aproximada: fondo, color primario y nombre.
+   Opcional: `https://sellos.plicdreft.com/muestra?estilo=<estilo>&vista=tarjeta|telefono&color=%23RRGGBB` enseña
+   cualquier estilo con un negocio de ejemplo y el color que le pases. Es la misma página que usa el probador de
+   la landing, y no pide sesión ni API key.
+4. **Después de desplegar** Sellito, el usuario corre una vez `app.cli colores-logo` para los logos ya subidos
+   (`deploy/FASE0_VPS.md`); los nuevos traen `colores_logo` al subirse.
+
+**Tests sugeridos:** `PATCH` con `estilo` llega a Sellito; un `422` por estilo inválido se reenvía; las muestras se
+calculan bien para `#6D3FC0` (cartulina clara `#CBB6CC`, oscura `#4E2E7B`); sin logo, no se muestran muestras del logo.
+
+---
+
+### 6.7 C.8: tarjeta en español e inglés (Pro, contrato v1.7)
+
+**Por qué:** negocios con clientes extranjeros lo pidieron. Es del paquete **Pro**.
+
+**Cómo funciona en la tarjeta del cliente:**
+- Si el negocio tiene `ingles: true` (y plan Pro), la tarjeta muestra un botón **"English" / "Español"** arriba a la derecha.
+- La primera vez sale en el idioma del celular; luego recuerda lo que el cliente eligió.
+- **Sellito traduce todo lo suyo:** botones, avisos, errores, "te faltan 3 sellos", días de doble sello. Funciona en los 6 estilos.
+- **Lo que escribe el negocio** se traduce con los campos nuevos. Si falta una traducción:
+  - premio sin `premio_en` → en inglés se ve el premio en español;
+  - sin `texto_bienvenida_en` → en inglés se ve una bienvenida automática ("Collect 10 stamps and get 1 coffee").
+- **No cambia:** el panel del cajero (sigue en español), el aviso de privacidad (documento legal, va en español; en
+  inglés se avisa que solo está en español) y el cartel impreso.
+- Teléfonos: siguen siendo de 10 dígitos. Los de EE. UU. y Canadá también tienen 10, así que esos turistas pueden registrarse.
+- El negocio demo siempre ofrece inglés, para enseñarlo al vender.
+
+**Campos (v1.7):**
+
+| Campo | Dónde | Plan | Notas |
+|---|---|---|---|
+| `ingles` | `Negocio`, alta y `PATCH` | Pro (`422 requiere_plan`, `funcion: "ingles"`) | `true`/`false`; `null` da `422`. Bajar a Básico no lo borra: deja de aplicarse |
+| `premio_en` | cada elemento de `recompensas` | cualquiera | ≤ 80, opcional. `"  "` o ausente = sin traducción. `PATCH {"premio": "..."}` no cambia `premio_en` de la meta |
+| `tema.texto_bienvenida_en` | `tema` | cualquiera | ≤ 200; `""` la borra |
+| `funciones.ingles` | `Negocio` | — | `true` si el plan lo incluye |
+
+**Qué hacer en Hatchway** (el diseño es tuyo):
+1. **Interruptor "Tarjeta también en inglés"** en el detalle del negocio; bloqueado en Básico con *"Disponible en Pro"*
+   (usa `funciones.ingles`), igual que las otras funciones del Pro (C.5).
+2. **Editor de recompensas:** junto a cada premio, un campo opcional **"En inglés"** (`premio_en`). Al guardar se manda
+   la lista completa, como siempre, con su `premio_en`. Mostrarlo solo si `ingles` está encendido o siempre, como prefieras.
+3. **Bienvenida en inglés:** un campo opcional debajo de la bienvenida (`tema.texto_bienvenida_en`).
+4. **Aviso** si `ingles` está encendido y falta traducir algún premio: *"Sin traducción, se mostrará en español."*
+5. No traducir automáticamente con servicios externos (presupuesto $0 y la traducción la decide el negocio).
+
+**Tests sugeridos:** el interruptor manda `ingles`; un `422 requiere_plan` se reenvía y la interfaz lo explica;
+`premio_en` viaja en `recompensas` y sobrevive a editar otro campo; `texto_bienvenida_en` se fusiona en `tema`.
+
+**Probar contra producción** (después del despliegue): en un negocio Pro, encender `ingles`, traducir un premio y abrir
+la tarjeta; el botón "English" debe cambiar todo, y el premio traducido debe verse en inglés.
+
+---
+
 ## 7. Lo que no existe en Sellito (no buscarlo)
 
 - Endpoints de cartel o de QR: los hace Hatchway.
@@ -468,3 +571,6 @@ Antes, una sesión abierta seguía funcionando hasta 12 horas aunque se reinicia
 | v1.3 | 2026-12-03 | `PUT`/`DELETE /logo` y campo `logo` |
 | v1.4 | 2026-12-07 | Paquete Pro:<br>• `funciones`, `doble_sello_dias` y `sello` en el `Negocio`<br>• `PUT`/`DELETE /sello`<br>• `422 requiere_plan`<br>• el plan `premium` ya no existe |
 | v1.5 | 2026-12-08 (falta desplegar) | Usuarios del negocio:<br>• `GET /usuarios`<br>• `reset-password` acepta `password` y devuelve `usuario`<br>• `POST /usuarios/desactivar` y `/activar`<br>• cambiar o reiniciar contraseña cierra las sesiones abiertas |
+| v1.6 | 2026-12-08 (falta desplegar) | Estilos de tarjeta:<br>• `tema.estilo` (6 estilos, todos los planes)<br>• `tema.colores_logo` (solo lectura, al subir el logo)<br>• `color_secundario` es el fondo; Neón lo ignora si es claro |
+| v1.7 | 2026-12-08 (falta desplegar) | Tarjeta en español e inglés (Pro):<br>• `ingles` en el `Negocio` y `funciones.ingles`<br>• `recompensas[].premio_en`<br>• `tema.texto_bienvenida_en` |
+| v1.8 | 2026-12-09 (falta desplegar) | Emoji del sello en todos los planes:<br>• `tema.icono_sello` ya no exige `sello_personalizado` ni se oculta en Básico<br>• `PUT`/`DELETE /sello` (imagen) sigue siendo de Pro<br>• `funciones.sello_personalizado` ahora solo se refiere a la imagen |

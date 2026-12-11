@@ -72,7 +72,6 @@ async def test_premium_ya_no_existe(adm: AsyncClient) -> None:
 @pytest.mark.parametrize(
     ("cambio", "funcion"),
     [
-        ({"tema": {"icono_sello": "☕"}}, "sello_personalizado"),
         ({"recompensas": [*INTERMEDIOS, {"sellos": 10, "premio": "1 café"}]}, "premios_intermedios"),
         ({"doble_sello_dias": [2]}, "doble_sello"),
     ],
@@ -89,6 +88,16 @@ async def test_basico_no_puede_fijar_funciones_pro(adm: AsyncClient, cambio: dic
         nuevo.pop("premio")
     assert (await adm.post("/negocios", json={**nuevo, **cambio})).status_code == 422
     assert (await adm.post("/negocios", json={**nuevo, **cambio, "plan": "pro"})).status_code == 201
+
+
+async def test_basico_si_puede_fijar_emoji_del_sello(adm: AsyncClient) -> None:
+    """El emoji es de todos los planes; solo la imagen del sello (PUT /sello) es de Pro."""
+    r = await adm.patch("/negocios/basico", json={"tema": {"icono_sello": "☕"}})
+    assert r.status_code == 200, r.text
+    assert r.json()["tema"]["icono_sello"] == "☕"
+    assert (await _tema("basico"))["tema"]["icono_sello"] == "☕"  # la tarjeta lo muestra
+    nuevo = {"slug": "nuevo", "nombre": "Nuevo", "premio": "1 café", "email_dueno": "n@correo.mx"}
+    assert (await adm.post("/negocios", json={**nuevo, "tema": {"icono_sello": "🍩"}})).status_code == 201
 
 
 async def test_subir_a_pro_y_fijar_en_un_solo_patch(adm: AsyncClient) -> None:
@@ -111,9 +120,9 @@ async def test_bajar_de_plan_oculta_sin_borrar(adm: AsyncClient) -> None:
     # La API de admin sigue mostrando lo guardado, con las funciones apagadas.
     assert n["funciones"] == TODO_APAGADO
     assert n["tema"]["icono_sello"] == "☕" and len(n["recompensas"]) == 2 and n["doble_sello_dias"] == [2]
-    # La tarjeta ya no lo aplica.
+    # La tarjeta ya no aplica lo de Pro; el emoji del sello sí sigue (es de Básico).
     t = await _tema("pro")
-    assert "icono_sello" not in t["tema"] and t["tema"]["color_primario"] == "#6B3A2A"
+    assert t["tema"]["icono_sello"] == "☕" and t["tema"]["color_primario"] == "#6B3A2A"
     assert t["recompensas"] == [{"sellos": 10, "premio": "1 café"}]
     assert t["doble_sello"] is None
     # Hatchway puede volver a mandar lo mismo sin error (guardar el formulario completo).

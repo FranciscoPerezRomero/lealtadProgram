@@ -6,7 +6,11 @@ import type { TarjetaCliente } from '../api'
  * Cierra la conexión cuando la pestaña se oculta (celular bloqueado, otra app)
  * y la reabre al volver: así el servidor no carga conexiones inútiles.
  */
-export function useTarjetaEnVivo(inicial: TarjetaCliente, onSesionTerminada: () => void): TarjetaCliente {
+export function useTarjetaEnVivo(
+  inicial: TarjetaCliente,
+  onSesionTerminada: () => void,
+  enVivo = true, // false en la muestra de la landing: no hay sesión que escuchar
+): TarjetaCliente {
   const [tarjeta, setTarjeta] = useState(inicial)
   // Ref para que un callback nuevo en cada render no reabra la conexión.
   const alTerminar = useRef(onSesionTerminada)
@@ -15,6 +19,7 @@ export function useTarjetaEnVivo(inicial: TarjetaCliente, onSesionTerminada: () 
   })
 
   useEffect(() => {
+    if (!enVivo) return
     let fuente: EventSource | null = null
 
     const abrir = () => {
@@ -38,7 +43,7 @@ export function useTarjetaEnVivo(inicial: TarjetaCliente, onSesionTerminada: () 
       document.removeEventListener('visibilitychange', alCambiarVisibilidad)
       cerrar()
     }
-  }, [])
+  }, [enVivo])
 
   return tarjeta
 }

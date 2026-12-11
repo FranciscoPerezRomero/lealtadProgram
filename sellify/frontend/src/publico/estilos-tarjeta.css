@@ -1,0 +1,685 @@
+/* Estilos de tarjeta (tema.estilo). publico.css es la base; aquí cada estilo cambia la forma
+   de TODO: cabecera, campos, botones y tarjeta. Los colores siguen saliendo del negocio (tema.ts):
+   --primario, --sobre-primario, --fondo (secundario o automático), --texto (siempre legible sobre
+   --fondo) y --emoji (el emoji del sello, como texto de CSS). Selectores con [data-estilo] para
+   ganarle a la base. La página tiene la clase .paso-telefono / .paso-pin / .paso-registro /
+   .paso-nuevo-pin / .paso-tarjeta para que la entrada y la tarjeta se vean distintas. */
+
+:root {
+  /* Grano de impresión: puntitos oscuros y claros (como serigrafía o risografía). */
+  --grano: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 2.2 0 0 0 -1.05'/></filter><rect width='100%25' height='100%25' filter='url(%23g)'/></svg>");
+  --grano-claro: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='g'><feTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='2' seed='7' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 3.4 0 0 0 -2.05'/></filter><rect width='100%25' height='100%25' filter='url(%23g)'/></svg>");
+  /* Matasellos: dos anillos y líneas onduladas. Se usa como máscara: toma el color del texto. */
+  --matasellos: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 132 60'><g fill='none' stroke='black' stroke-width='2.4'><circle cx='30' cy='30' r='26'/><circle cx='30' cy='30' r='20'/><path d='M60 12q8-7 16 0t16 0t16 0t16 0M60 24q8-7 16 0t16 0t16 0t16 0M60 36q8-7 16 0t16 0t16 0t16 0M60 48q8-7 16 0t16 0t16 0t16 0'/></g></svg>");
+  --estrella: polygon(50.0% 0.0%, 55.8% 9.4%, 64.1% 2.0%, 67.0% 12.7%, 77.0% 7.9%, 76.8% 19.0%, 87.8% 17.3%, 84.5% 27.8%, 95.5% 29.2%, 89.3% 38.4%, 99.5% 42.9%, 91.0% 50.0%, 99.5% 57.1%, 89.3% 61.6%, 95.5% 70.8%, 84.5% 72.2%, 87.8% 82.7%, 76.8% 81.0%, 77.0% 92.1%, 67.0% 87.3%, 64.1% 98.0%, 55.8% 90.6%, 50.0% 100.0%, 44.2% 90.6%, 35.9% 98.0%, 33.0% 87.3%, 23.0% 92.1%, 23.2% 81.0%, 12.2% 82.7%, 15.5% 72.2%, 4.5% 70.8%, 10.7% 61.6%, 0.5% 57.1%, 9.0% 50.0%, 0.5% 42.9%, 10.7% 38.4%, 4.5% 29.2%, 15.5% 27.8%, 12.2% 17.3%, 23.2% 19.0%, 23.0% 7.9%, 33.0% 12.7%, 35.9% 2.0%, 44.2% 9.4%);
+}
+
+/* Muestra de la landing: al cambiar de estilo, los sellos caen uno por uno. */
+.vitrina { scrollbar-width: none; }
+/* Espacio de la barra de estado del celular de la landing (ahí va la isla). */
+.vitrina body { padding-top: 34px; }
+.vitrina .sellos .sello.lleno {
+  animation: sellar 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  animation-delay: calc(0.15s + var(--i) * 0.09s);
+}
+
+/* ===== 1. Clásico: toldo de rayas, boletos y calcomanías ================================ */
+[data-estilo='clasico'] body { background-image: var(--patron); }
+/* Toldo de tienda: una raya por cada onda del borde. */
+[data-estilo='clasico'] .pub-cabecera {
+  background:
+    linear-gradient(rgba(0, 0, 0, 0.14), transparent 38%),
+    linear-gradient(90deg, var(--primario) 50%, color-mix(in srgb, var(--primario) 82%, var(--sobre-primario)) 50%)
+      calc(50% + var(--onda)) 0 / calc(4 * var(--onda)) 100%;
+}
+[data-estilo='clasico'] .pub-cabecera h1 { text-shadow: 0 3px 0 rgba(0, 0, 0, 0.16); }
+/* El formulario es un boleto, como la tarjeta: muescas y línea punteada por dentro. */
+[data-estilo='clasico'] .pub form {
+  --texto: #1c1917; --suave: color-mix(in srgb, #1c1917 62%, transparent);
+  --linea: color-mix(in srgb, #1c1917 14%, transparent); --canto: color-mix(in srgb, #1c1917 78%, transparent);
+  --muesca: radial-gradient(circle 13px at 0 64px, #0000 97%, #000) left / 51% 100% no-repeat,
+            radial-gradient(circle 13px at 100% 64px, #0000 97%, #000) right / 51% 100% no-repeat;
+  position: relative; padding: 26px 24px 18px; border-radius: var(--radio);
+  background: #fff; color: var(--texto);
+  outline: 2px dashed var(--linea); outline-offset: -9px;
+  -webkit-mask: var(--muesca); mask: var(--muesca);
+}
+/* Calcomanía con el emoji del sello en la esquina. */
+[data-estilo='clasico'] .pub form::after {
+  content: var(--emoji); position: absolute; top: 18px; right: 18px;
+  width: 52px; height: 52px; display: grid; place-items: center; border-radius: 50%;
+  background: var(--primario); font-size: 1.55rem; rotate: 9deg;
+  box-shadow: inset 0 0 0 3px color-mix(in srgb, var(--sobre-primario) 35%, transparent);
+}
+[data-estilo='clasico'] .pub form h2 {
+  padding-right: 64px; color: color-mix(in srgb, var(--primario) 72%, #1c1917); font-size: 2.3rem;
+}
+[data-estilo='clasico'] .pub form .sub { margin-bottom: 18px; }
+[data-estilo='clasico'] .campo > span { font-family: var(--mano); font-weight: 600; font-size: 1.02rem; }
+[data-estilo='clasico'] .campo input { background: #fffaf3; }
+[data-estilo='clasico'] .pub-pie { font-family: var(--mano); font-weight: 600; }
+
+/* ===== Cabecera compacta (Limpio y Perforado en la tarjeta) ============================== */
+:is([data-estilo='limpio'], [data-estilo='retro'], [data-estilo='perforado'], [data-estilo='neon'], [data-estilo='papel_picado']) .pub-cabecera {
+  background: none; color: var(--texto); -webkit-mask: none; mask: none;
+}
+:is([data-estilo='limpio'], [data-estilo='perforado']) .pub-cabecera {
+  display: grid; grid-template-columns: auto 1fr; column-gap: 14px; align-items: center;
+  text-align: left; margin: 0 0 18px; padding: calc(26px + env(safe-area-inset-top)) 0 0;
+}
+:is([data-estilo='limpio'], [data-estilo='perforado']) .pub-cabecera:not(:has(img)) { display: block; }
+:is([data-estilo='limpio'], [data-estilo='perforado']) .pub-cabecera > :not(img) { grid-column: 2; }
+:is([data-estilo='limpio'], [data-estilo='perforado']) .pub-cabecera img {
+  grid-row: span 3; width: 56px; height: 56px; margin: 0; padding: 6px;
+  border-radius: 16px; rotate: none; box-shadow: none; background: #fff;
+  outline: 1px solid var(--linea);
+}
+:is([data-estilo='limpio'], [data-estilo='perforado']) .pub-cabecera h1 {
+  font-size: 1.4rem; line-height: 1.15; font-stretch: 100%; font-weight: 700;
+  text-transform: none; letter-spacing: -0.01em;
+}
+:is([data-estilo='limpio'], [data-estilo='perforado']) .pub-cabecera p {
+  margin: 2px 0 0; max-width: none; font-family: var(--display); font-weight: 450;
+  font-size: 0.92rem; line-height: 1.35; color: var(--suave);
+}
+:is([data-estilo='limpio'], [data-estilo='perforado']) .pub-tipo { display: block; }
+:is([data-estilo='limpio'], [data-estilo='perforado']) .saludo {
+  font-family: var(--display); font-weight: 500; font-size: 1rem; rotate: none; color: var(--suave); margin-bottom: 6px;
+}
+:is([data-estilo='limpio'], [data-estilo='perforado']) .saludo strong { color: var(--texto); }
+:is([data-estilo='limpio'], [data-estilo='perforado']) .sellos {
+  -webkit-mask: none; mask: none; outline: 0; background: none; padding: 0; border-radius: 0;
+}
+:is([data-estilo='limpio'], [data-estilo='perforado']) .progreso {
+  font-family: var(--display); font-weight: 650; font-size: 1rem; text-align: left; margin: 14px 2px 14px;
+}
+:is([data-estilo='limpio'], [data-estilo='perforado']) .premio { rotate: none; }
+:is([data-estilo='limpio'], [data-estilo='perforado']) .qr { border: 1px solid var(--linea); box-shadow: none; }
+:is([data-estilo='limpio'], [data-estilo='perforado']) .qr p {
+  font-family: var(--display); font-weight: 500; font-size: 0.9rem; color: #555;
+}
+:is([data-estilo='limpio'], [data-estilo='perforado']) .doble-sello {
+  font-family: var(--display); font-weight: 600; font-size: 0.92rem; rotate: none; margin: -4px 0 16px;
+}
+:is([data-estilo='limpio'], [data-estilo='perforado'], [data-estilo='neon']) .pub h2 {
+  font-stretch: 100%; text-transform: none; font-size: 1.6rem; font-weight: 700; letter-spacing: -0.01em;
+}
+
+/* ===== 2. Limpio: blanco, ordenado, paneles finos y mucho aire =========================== */
+[data-estilo='limpio'] body {
+  border-top: 6px solid var(--primario);
+  background-image: linear-gradient(color-mix(in srgb, var(--primario) 7%, transparent), transparent 260px);
+}
+[data-estilo='limpio'] .pub-cabecera { padding-bottom: 18px; border-bottom: 1px solid var(--linea); }
+[data-estilo='limpio'] .pub-cabecera img { border-radius: 50%; }
+[data-estilo='limpio'] .pub-tipo { margin: 0; font-size: 0.85rem; color: var(--suave); }
+/* Paneles: blanco, línea fina y una sombra apenas visible. */
+[data-estilo='limpio'] :is(.carton, .pub form, .adorno) {
+  --texto: #18181b; --suave: color-mix(in srgb, #18181b 60%, transparent);
+  --linea: color-mix(in srgb, #18181b 10%, transparent);
+  display: block; background: #fff; color: var(--texto); border-radius: 20px;
+  border: 1px solid var(--linea);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 12px 28px -16px rgba(0, 0, 0, 0.18);
+}
+[data-estilo='limpio'] .pub.paso-tarjeta .adorno { display: none; }
+[data-estilo='limpio'] .carton { padding: 20px 18px 6px; margin-bottom: 18px; }
+[data-estilo='limpio'] .pub form { padding: 26px 22px 18px; }
+/* Al entrar: una tira de sellos de adelanto, para que se sepa qué se va a llevar. */
+[data-estilo='limpio'] .pub:not(.paso-tarjeta) .adorno {
+  display: flex; align-items: center; gap: 8px; padding: 14px 16px; margin-bottom: 14px;
+  counter-reset: s;
+}
+[data-estilo='limpio'] .adorno span {
+  counter-increment: s; flex: 1; aspect-ratio: 1; max-width: 46px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 0.8rem; font-weight: 600;
+  background: color-mix(in srgb, #18181b 6%, transparent); color: color-mix(in srgb, #18181b 40%, transparent);
+}
+[data-estilo='limpio'] .adorno span::before { content: counter(s); }
+[data-estilo='limpio'] .adorno span:nth-child(-n + 3) { background: var(--primario); font-size: 1.15rem; }
+[data-estilo='limpio'] .adorno span:nth-child(-n + 3)::before { content: var(--emoji); }
+[data-estilo='limpio'] .adorno span:last-child { box-shadow: inset 0 0 0 2px var(--primario); color: var(--primario); }
+[data-estilo='limpio'] .adorno span:last-child::before { content: '🎁'; font-size: 1.05rem; }
+[data-estilo='limpio'] .pub form h2 { font-size: 2.1rem; letter-spacing: -0.035em; line-height: 1; margin-bottom: 10px; }
+[data-estilo='limpio'] .pub form .sub { margin-bottom: 20px; font-size: 0.98rem; }
+[data-estilo='limpio'] .campo > span { font-size: 0.86rem; font-weight: 600; color: var(--suave); }
+[data-estilo='limpio'] .campo input {
+  border: 1.5px solid transparent; border-radius: 14px; box-shadow: none;
+  background: #f4f4f5; color: #18181b; font-weight: 500;
+}
+[data-estilo='limpio'] .campo input:focus {
+  border-color: var(--primario); background: #fff;
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--primario) 16%, transparent);
+}
+[data-estilo='limpio'] .boton {
+  border-radius: 14px; font-stretch: 100%; font-weight: 650; font-size: 1.05rem; box-shadow: none;
+}
+[data-estilo='limpio'] .boton:active:not(:disabled) { transform: scale(0.98); box-shadow: none; }
+[data-estilo='limpio'] .cuenta { display: block; margin: 0; }
+[data-estilo='limpio'] .cuenta b { font-size: 3.4rem; line-height: 1; font-weight: 700; letter-spacing: -0.04em; }
+[data-estilo='limpio'] .cuenta span { font-size: 1.05rem; font-weight: 500; color: var(--suave); }
+[data-estilo='limpio'] .barra {
+  display: block; height: 8px; border-radius: 9px; margin: 12px 0 18px; overflow: hidden;
+  background: color-mix(in srgb, #18181b 8%, transparent);
+}
+[data-estilo='limpio'] .barra i { display: block; height: 100%; border-radius: 9px; background: var(--primario); transition: width 0.4s; }
+[data-estilo='limpio'] .pub .sellos { gap: 10px; }
+[data-estilo='limpio'] .pub .sellos .sello {
+  border: 0; background: color-mix(in srgb, #18181b 6%, transparent);
+  color: color-mix(in srgb, #18181b 40%, transparent); font-weight: 600; font-size: 0.85rem;
+}
+[data-estilo='limpio'] .pub .sellos .sello.lleno {
+  background: var(--primario); color: var(--sobre-primario); box-shadow: none; rotate: none; font-size: 1.3rem;
+}
+[data-estilo='limpio'] .pub .sellos .sello.hito:not(.lleno) { box-shadow: inset 0 0 0 2px var(--primario); color: var(--primario); }
+[data-estilo='limpio'] .progreso { color: var(--texto); }
+[data-estilo='limpio'] .recompensas { gap: 0; margin: 0 0 14px; }
+[data-estilo='limpio'] .recompensas li {
+  border: 0; border-top: 1px solid var(--linea); border-radius: 0; background: none; color: var(--texto);
+  padding: 12px 2px; grid-template-columns: auto 1fr auto;
+}
+[data-estilo='limpio'] .recompensas b {
+  aspect-ratio: auto; background: none; color: var(--suave); font-stretch: 100%; font-weight: 600; font-size: 0.9rem;
+  white-space: nowrap; display: block;
+}
+[data-estilo='limpio'] .recompensas b::after { content: ' sellos'; }
+[data-estilo='limpio']:lang(en) .recompensas b::after { content: ' stamps'; }
+[data-estilo='limpio'] .recompensas small { font-family: var(--display); font-size: 0.78rem; font-weight: 650; color: var(--suave); }
+[data-estilo='limpio'] .recompensas li.disponible { background: none; }
+[data-estilo='limpio'] .recompensas li.disponible b { background: none; color: var(--suave); }
+[data-estilo='limpio'] .recompensas li.disponible small {
+  background: var(--primario); color: var(--sobre-primario); padding: 4px 10px; border-radius: 99px;
+}
+[data-estilo='limpio'] .premio { box-shadow: none; border-radius: 18px; animation: none; }
+[data-estilo='limpio'] .premio strong { font-stretch: 100%; text-transform: none; font-size: 1.3rem; }
+/* Fondo claro fijo: el texto oscuro se lee aunque el color del negocio sea claro o muy oscuro. */
+[data-estilo='limpio'] .doble-sello { background: color-mix(in srgb, var(--primario) 12%, #fff); color: #18181b; }
+[data-estilo='limpio'] .doble-sello.hoy { box-shadow: none; background: var(--primario); color: var(--sobre-primario); }
+[data-estilo='limpio'] .qr { background: #fff; border-radius: 20px; box-shadow: 0 12px 28px -16px rgba(0, 0, 0, 0.18); }
+
+/* ===== 3. Retro: cartulina, timbre postal, máquina de escribir =========================== */
+[data-estilo='retro'] {
+  --tipo: 'Courier Prime', 'Courier New', monospace;
+  --serif: 'Zilla Slab', 'Rockwell', Georgia, serif;
+  --crema: #f4e6cc;
+  --cafe: #3a2614;
+}
+[data-estilo='retro'] body {
+  background-image:
+    radial-gradient(rgba(0, 0, 0, 0.09) 1px, transparent 1.4px),
+    radial-gradient(rgba(255, 255, 255, 0.13) 1px, transparent 1.5px);
+  background-size: 7px 7px, 11px 11px;
+}
+/* Sobre la cartulina crema la tinta siempre es oscura, aunque el fondo sea oscuro. */
+[data-estilo='retro'] .pub { --tinta: color-mix(in srgb, var(--primario) 78%, #000); }
+[data-estilo='retro'] .pub-cabecera { position: relative; padding-bottom: 14px; margin-bottom: 8px; }
+/* Matasellos en la esquina, del color del texto. */
+[data-estilo='retro'] .pub-cabecera::after {
+  content: ''; position: absolute; top: calc(14px + env(safe-area-inset-top)); left: -6px;
+  width: 104px; height: 48px; background: currentColor; opacity: 0.3; rotate: -10deg;
+  -webkit-mask: var(--matasellos) center / contain no-repeat; mask: var(--matasellos) center / contain no-repeat;
+}
+[data-estilo='retro'] .pub-cabecera img {
+  position: relative; z-index: 1;
+  width: 82px; height: 82px; border-radius: 50%; padding: 10px; background: var(--crema);
+  border: 3px double currentColor; rotate: none; box-shadow: none;
+}
+[data-estilo='retro'] .pub-cabecera h1 {
+  font-family: var(--serif); font-weight: 700; font-stretch: 100%; letter-spacing: 0.05em;
+  font-size: clamp(1.7rem, 7.5vw, 2.2rem); line-height: 1;
+}
+[data-estilo='retro'] .pub-tipo, [data-estilo='retro'] .pub-cabecera p { font-family: var(--tipo); font-weight: 400; font-size: 0.95rem; }
+[data-estilo='retro'] .pub-tipo { white-space: nowrap; display: flex; align-items: center; justify-content: center; gap: 10px; opacity: 0.85; margin-top: 8px; }
+[data-estilo='retro'] .pub-tipo::before, [data-estilo='retro'] .pub-tipo::after { content: ''; width: 36px; height: 1px; background: currentColor; }
+/* Cartulina crema con borde de timbre: media perforación cada 9 px, el centro sólido. */
+[data-estilo='retro'] :is(.carton, .pub form) {
+  --d: 9px;
+  --texto: var(--cafe); --suave: rgba(58, 38, 20, 0.7); --linea: rgba(58, 38, 20, 0.3); --canto: var(--cafe);
+  display: block; position: relative; padding: 22px 20px 16px; margin: 0 2px 22px; rotate: -0.8deg;
+  background: var(--crema); color: var(--cafe);
+  -webkit-mask:
+    radial-gradient(circle, #0000 3.3px, #000 3.8px) calc(var(--d) / -2) calc(var(--d) / -2) / var(--d) var(--d) round,
+    linear-gradient(#000 0 0) center / calc(100% - var(--d)) calc(100% - var(--d)) no-repeat;
+  mask:
+    radial-gradient(circle, #0000 3.3px, #000 3.8px) calc(var(--d) / -2) calc(var(--d) / -2) / var(--d) var(--d) round,
+    linear-gradient(#000 0 0) center / calc(100% - var(--d)) calc(100% - var(--d)) no-repeat;
+}
+[data-estilo='retro'] .pub form { padding: 28px 24px 18px; rotate: 0.6deg; }
+/* El formulario lleva un timbre postal con el emoji del sello, y el matasellos encima. */
+[data-estilo='retro'] .pub form::before {
+  --d: 7px;
+  content: var(--emoji); position: absolute; top: 20px; right: 20px; width: 58px; height: 68px;
+  display: grid; place-items: center; font-size: 1.7rem; rotate: 4deg;
+  background: linear-gradient(var(--primario) 0 0) center / calc(100% - 14px) calc(100% - 14px) no-repeat, #fffaf0;
+  -webkit-mask:
+    radial-gradient(circle, #0000 2.4px, #000 2.8px) calc(var(--d) / -2) calc(var(--d) / -2) / var(--d) var(--d) round,
+    linear-gradient(#000 0 0) center / calc(100% - var(--d)) calc(100% - var(--d)) no-repeat;
+  mask:
+    radial-gradient(circle, #0000 2.4px, #000 2.8px) calc(var(--d) / -2) calc(var(--d) / -2) / var(--d) var(--d) round,
+    linear-gradient(#000 0 0) center / calc(100% - var(--d)) calc(100% - var(--d)) no-repeat;
+}
+[data-estilo='retro'] .pub form::after {
+  content: ''; position: absolute; top: 12px; right: 30px; width: 96px; height: 44px;
+  background: var(--cafe); opacity: 0.5; rotate: -14deg;
+  -webkit-mask: var(--matasellos) center / contain no-repeat; mask: var(--matasellos) center / contain no-repeat;
+}
+[data-estilo='retro'] .pub h2 { font-family: var(--serif); font-stretch: 100%; letter-spacing: 0.04em; }
+[data-estilo='retro'] .pub form h2 { padding-right: 76px; font-size: 1.9rem; color: var(--cafe); }
+[data-estilo='retro'] .pub .sub, [data-estilo='retro'] .check { font-family: var(--tipo); font-size: 0.95rem; }
+[data-estilo='retro'] .pub form .sub { padding-right: 66px; }
+/* Campos como renglones de un formulario de correo: «NOMBRE: ________». */
+[data-estilo='retro'] .campo > span {
+  font-family: var(--tipo); font-weight: 700; font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase;
+}
+[data-estilo='retro'] .campo input {
+  padding: 8px 4px 6px; border: 0; border-bottom: 2px dotted var(--cafe); border-radius: 0;
+  background: transparent; box-shadow: none; color: var(--cafe);
+  font-family: var(--tipo); font-weight: 700; font-size: 1.25rem;
+}
+[data-estilo='retro'] .campo input::placeholder { color: rgba(58, 38, 20, 0.35); }
+[data-estilo='retro'] .campo input:focus {
+  border-bottom: 2px solid var(--tinta); box-shadow: none;
+  background: linear-gradient(transparent 70%, color-mix(in srgb, var(--primario) 14%, transparent) 70%);
+}
+[data-estilo='retro'] .campo input.pin { text-align: left; padding-left: 8px; }
+[data-estilo='retro'] .check input { accent-color: var(--tinta); }
+/* Botón de sello de goma: rectángulo con marco doble, en mayúsculas. */
+[data-estilo='retro'] .boton {
+  --b: var(--tinta);
+  border-radius: 4px; min-height: 58px; margin-top: 6px;
+  font-family: var(--serif); font-weight: 700; font-stretch: 100%; font-size: 1.15rem;
+  letter-spacing: 0.1em; text-transform: uppercase; color: var(--crema);
+  box-shadow: inset 0 0 0 4px var(--b), inset 0 0 0 6px var(--crema), 3px 4px 0 rgba(0, 0, 0, 0.25);
+}
+[data-estilo='retro'] .boton:active:not(:disabled) {
+  transform: translate(2px, 3px); box-shadow: inset 0 0 0 4px var(--b), inset 0 0 0 6px var(--crema);
+}
+[data-estilo='retro'] .enlace, [data-estilo='retro'] .pub-pie { font-family: var(--tipo); }
+[data-estilo='retro'] .enlace { color: var(--suave); }
+[data-estilo='retro'] .saludo { font-family: var(--tipo); font-weight: 400; font-size: 1.05rem; rotate: none; }
+[data-estilo='retro'] .saludo strong { color: inherit; }
+[data-estilo='retro'] .pub .sellos {
+  -webkit-mask: none; mask: none; outline: 0; background: none; color: var(--cafe);
+  border-radius: 0; padding: 12px 0; gap: 9px;
+  border-top: 1.5px solid var(--cafe); border-bottom: 1.5px solid var(--cafe);
+}
+[data-estilo='retro'] .pub .sellos .sello {
+  border: 1.5px dotted rgba(58, 38, 20, 0.45); font-family: var(--tipo); font-weight: 400; color: rgba(58, 38, 20, 0.55);
+}
+/* Sello de tinta: anillo doble, algo transparente y cada uno con su giro. */
+[data-estilo='retro'] .pub .sellos .sello.lleno {
+  background: none; border: 3px solid var(--tinta); color: var(--tinta); font-size: 1.35rem; opacity: 0.88;
+  box-shadow: inset 0 0 0 2px var(--crema), inset 0 0 0 4px var(--tinta); rotate: -4deg;
+}
+[data-estilo='retro'] .pub .sellos .sello.lleno:nth-child(2n) { rotate: 9deg; opacity: 0.78; }
+[data-estilo='retro'] .pub .sellos .sello.lleno:nth-child(3n) { rotate: -12deg; }
+[data-estilo='retro'] .pub .sellos .sello.hito:not(.lleno) { border: 1.5px solid var(--tinta); color: var(--tinta); }
+[data-estilo='retro'] .progreso { font-family: var(--tipo); font-weight: 700; font-size: 1rem; color: var(--cafe); margin: 12px 0 10px; }
+[data-estilo='retro'] .recompensas { gap: 0; margin: 0 0 4px; }
+[data-estilo='retro'] .recompensas li {
+  grid-template-columns: auto 1fr auto; gap: 8px; padding: 6px 0; border-radius: 0; background: none;
+  border: 0; border-bottom: 1px dashed rgba(58, 38, 20, 0.35); color: var(--cafe); font-family: var(--tipo);
+}
+[data-estilo='retro'] .recompensas b {
+  aspect-ratio: auto; background: none; color: inherit; font-family: var(--tipo); font-size: 1rem; font-stretch: 100%;
+  white-space: nowrap; display: block;
+}
+[data-estilo='retro'] .recompensas b::after { content: ' sellos ..'; font-weight: 400; }
+[data-estilo='retro']:lang(en) .recompensas b::after { content: ' stamps ..'; }
+[data-estilo='retro'] .recompensas span { font-weight: 400; }
+[data-estilo='retro'] .recompensas small { font-family: var(--tipo); font-size: 0.85rem; font-weight: 700; text-transform: uppercase; color: var(--tinta); }
+[data-estilo='retro'] .recompensas li.disponible { background: none; border-color: rgba(58, 38, 20, 0.35); }
+[data-estilo='retro'] .recompensas li.disponible b { background: none; color: inherit; }
+[data-estilo='retro'] .recompensas li.disponible small { border: 2px solid var(--tinta); padding: 0 5px; rotate: -6deg; }
+[data-estilo='retro'] .doble-sello {
+  font-family: var(--tipo); font-weight: 700; font-size: 0.95rem; background: none; color: var(--cafe);
+  border: 1.5px dashed var(--cafe); border-radius: 4px; margin: 0 auto 12px; rotate: -1deg;
+}
+[data-estilo='retro'] .doble-sello.hoy { background: var(--tinta); color: var(--crema); border-style: solid; box-shadow: none; }
+[data-estilo='retro'] .premio {
+  background: var(--tinta); color: var(--crema); border-radius: 6px; box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.25);
+  font-family: var(--tipo);
+}
+[data-estilo='retro'] .premio strong { font-family: var(--serif); font-stretch: 100%; letter-spacing: 0.03em; }
+[data-estilo='retro'] .qr { border: 0; border-radius: 3px; box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.25); rotate: 0.8deg; }
+[data-estilo='retro'] .qr p { font-family: var(--tipo); font-weight: 400; font-size: 0.92rem; }
+
+/* ===== 4. Papel picado: cartel de feria impreso, con banderitas ========================= */
+[data-estilo='papel_picado'] {
+  --cartel: 'Rammetto One', var(--display);
+  --letra: 'Zilla Slab', 'Rockwell', Georgia, serif;
+  --tinta2: #e4483d; /* segunda tinta del cartel, como en la serigrafía */
+}
+/* Grano de impresión encima de todo (no recibe toques). */
+[data-estilo='papel_picado'] body::before,
+[data-estilo='papel_picado'] body::after {
+  content: ''; position: fixed; inset: 0; z-index: 5; pointer-events: none;
+}
+[data-estilo='papel_picado'] body::before { background-image: var(--grano); opacity: 0.16; mix-blend-mode: multiply; }
+[data-estilo='papel_picado'] body::after { background-image: var(--grano-claro); opacity: 0.5; }
+/* El QR queda encima del grano: que nada estorbe al escanearlo. */
+[data-estilo='papel_picado'] .qr { position: relative; z-index: 6; }
+/* Las banderitas cuelgan hasta arriba de la página. */
+[data-estilo='papel_picado'] .adorno {
+  order: -1;
+  display: flex; justify-content: center; gap: 5px; margin: 0 -20px 4px; padding: 0 8px;
+  border-top: 2px solid color-mix(in srgb, var(--texto) 55%, transparent);
+}
+[data-estilo='papel_picado'] .adorno span {
+  flex: 1; max-width: 64px; height: 58px; background: var(--c, var(--primario));
+  transform-origin: top; rotate: 2deg; animation: ondear 3.6s ease-in-out infinite alternate;
+  clip-path: polygon(0 0, 100% 0, 100% 82%, 90% 92%, 80% 82%, 70% 92%, 60% 82%, 50% 92%, 40% 82%, 30% 92%, 20% 82%, 10% 92%, 0 82%);
+  /* Calado: un hoyo al centro y una rejilla de puntitos. */
+  -webkit-mask: radial-gradient(circle 5px at 50% 34%, #0000 96%, #000), radial-gradient(circle 2.5px, #0000 96%, #000) 0 0 / 12px 12px;
+  -webkit-mask-composite: source-in;
+  mask: radial-gradient(circle 5px at 50% 34%, #0000 96%, #000), radial-gradient(circle 2.5px, #0000 96%, #000) 0 0 / 12px 12px;
+  mask-composite: intersect;
+}
+[data-estilo='papel_picado'] .adorno span:nth-child(2) { --c: var(--tinta2); rotate: -2deg; animation-delay: -1.2s; }
+[data-estilo='papel_picado'] .adorno span:nth-child(3) { --c: #f2b134; animation-delay: -2.1s; }
+[data-estilo='papel_picado'] .adorno span:nth-child(4) { --c: color-mix(in srgb, var(--primario) 70%, #000); rotate: -2deg; animation-delay: -0.6s; }
+[data-estilo='papel_picado'] .adorno span:nth-child(5) { --c: #e9557a; animation-delay: -2.8s; }
+[data-estilo='papel_picado'] .adorno span:nth-child(6) { --c: #3bb3c3; rotate: -2deg; animation-delay: -1.7s; }
+@keyframes ondear { to { transform: rotate(-3deg); } }
+/* Cabecera de cartel: logo y estrella arriba, el nombre enorme abajo. */
+[data-estilo='papel_picado'] .pub-cabecera {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 12px;
+  text-align: left; margin: 0 0 18px; padding: 14px 0 0;
+}
+[data-estilo='papel_picado'] .pub.con-idioma .pub-cabecera { padding-top: 14px; }
+[data-estilo='papel_picado'] .pub.con-idioma .idioma { top: calc(14px + env(safe-area-inset-top)); z-index: 6; }
+[data-estilo='papel_picado'] .pub-cabecera > :not(img, .pub-estrella) { grid-column: 1 / -1; }
+[data-estilo='papel_picado'] .pub-cabecera img {
+  width: 70px; height: 70px; margin: 0; padding: 6px; border-radius: 50%; rotate: -6deg;
+  background: #fffdf7; box-shadow: 0 0 0 3px var(--texto), 4px 4px 0 3px var(--tinta2);
+}
+[data-estilo='papel_picado'] .pub-cabecera h1 {
+  margin-top: 10px; font-family: var(--cartel); font-weight: 400; font-stretch: 100%;
+  font-size: clamp(1.9rem, 9.5vw, 2.6rem); line-height: 1.02; letter-spacing: -0.01em;
+  color: var(--primario);
+  /* La segunda tinta queda un poquito corrida, como un cartel mal registrado. */
+  text-shadow: 3px 3px 0 color-mix(in srgb, var(--tinta2) 75%, transparent);
+}
+[data-estilo='papel_picado'] .pub-cabecera p {
+  margin: 10px 0 0; max-width: none; font-family: var(--letra); font-weight: 700; font-size: 1.05rem;
+  line-height: 1.15; letter-spacing: 0.04em; text-transform: uppercase; color: var(--tinta2);
+}
+[data-estilo='papel_picado'] .pub-tipo { display: block; }
+/* Estrella de oferta con el premio, como en los carteles de feria. */
+[data-estilo='papel_picado'] .pub-cabecera .pub-estrella {
+  display: grid; place-items: center; grid-row: 1; grid-column: 2; align-self: start;
+  width: 118px; height: 118px; margin: -4px 0 0; padding: 22px; rotate: 10deg;
+  background: var(--tinta2); clip-path: var(--estrella);
+  font-family: var(--letra); font-weight: 700; font-size: 0.86rem; line-height: 1.02;
+  text-align: center; text-transform: uppercase; letter-spacing: 0; color: #2b1a12;
+  overflow-wrap: anywhere;
+}
+[data-estilo='papel_picado'] .pub h2 {
+  font-family: var(--cartel); font-weight: 400; font-stretch: 100%; font-size: 1.75rem; line-height: 1.05;
+  color: var(--primario); text-shadow: 2px 2px 0 color-mix(in srgb, var(--tinta2) 70%, transparent);
+}
+[data-estilo='papel_picado'] .pub .sub { font-size: 1.02rem; }
+[data-estilo='papel_picado'] .campo > span {
+  font-family: var(--letra); font-weight: 700; font-size: 1rem; letter-spacing: 0.05em; text-transform: uppercase;
+}
+[data-estilo='papel_picado'] .campo input {
+  border: 3px solid var(--texto); border-radius: 12px; background: #fffdf7;
+  box-shadow: 4px 4px 0 var(--tinta2);
+}
+[data-estilo='papel_picado'] .campo input:focus {
+  border-color: var(--texto); box-shadow: 4px 4px 0 var(--primario), 0 0 0 4px color-mix(in srgb, var(--primario) 25%, transparent);
+}
+[data-estilo='papel_picado'] .check input { accent-color: var(--tinta2); }
+[data-estilo='papel_picado'] .boton {
+  min-height: 60px; border-radius: 16px; margin-top: 6px;
+  border: 3px solid var(--texto); box-shadow: 5px 5px 0 var(--tinta2);
+  font-family: var(--cartel); font-weight: 400; font-stretch: 100%; font-size: 1rem; letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+[data-estilo='papel_picado'] .boton:active:not(:disabled) { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--tinta2); }
+[data-estilo='papel_picado'] .pub-pie, [data-estilo='papel_picado'] .enlace {
+  font-family: var(--letra); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+}
+[data-estilo='papel_picado'] .saludo { font-family: var(--letra); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; rotate: none; color: var(--tinta2); }
+[data-estilo='papel_picado'] .saludo strong { font-family: var(--cartel); font-weight: 400; color: var(--primario); text-transform: none; letter-spacing: 0; }
+[data-estilo='papel_picado'] .pub .sellos {
+  -webkit-mask: none; mask: none; outline: 0; background: #fffdf7;
+  border: 3px solid var(--texto); box-shadow: 5px 5px 0 var(--tinta2);
+}
+[data-estilo='papel_picado'] .pub .sellos .sello { isolation: isolate; border-color: color-mix(in srgb, #1c1917 30%, transparent); }
+/* Sello de flor: la flor va en un ::before para que el recorte no corte la marca del premio. */
+[data-estilo='papel_picado'] .pub .sellos .sello.lleno { background: none; box-shadow: none; rotate: none; }
+[data-estilo='papel_picado'] .pub .sellos .sello.lleno::before {
+  content: ''; position: absolute; inset: -2px; z-index: -1; background: var(--primario);
+  clip-path: polygon(50% 0, 61% 12%, 75% 7%, 79% 21%, 93% 25%, 88% 39%, 100% 50%, 88% 61%, 93% 75%, 79% 79%, 75% 93%, 61% 88%, 50% 100%, 39% 88%, 25% 93%, 21% 79%, 7% 75%, 12% 61%, 0 50%, 12% 39%, 7% 25%, 21% 21%, 25% 7%, 39% 12%);
+}
+[data-estilo='papel_picado'] .pub .sellos .sello.lleno:nth-child(even)::before { background: var(--tinta2); rotate: 8deg; }
+[data-estilo='papel_picado'] .progreso { font-family: var(--letra); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; color: var(--tinta2); }
+[data-estilo='papel_picado'] .recompensas li { border: 3px solid var(--texto); border-radius: 14px; background: #fffdf7; }
+[data-estilo='papel_picado'] .recompensas b { background: var(--primario); color: var(--sobre-primario); }
+[data-estilo='papel_picado'] .recompensas small { font-family: var(--letra); font-weight: 700; color: var(--tinta2); text-transform: uppercase; }
+[data-estilo='papel_picado'] .recompensas li.disponible { background: var(--primario); color: var(--sobre-primario); border-color: var(--texto); }
+[data-estilo='papel_picado'] .recompensas li.disponible small { color: inherit; }
+[data-estilo='papel_picado'] .recompensas li.disponible b { background: var(--sobre-primario); color: var(--primario); }
+[data-estilo='papel_picado'] .doble-sello { font-family: var(--letra); font-weight: 700; text-transform: uppercase; background: #f2b134; color: #2b1a12; }
+[data-estilo='papel_picado'] .doble-sello.hoy { background: var(--tinta2); color: #fff; box-shadow: 3px 3px 0 var(--texto); }
+[data-estilo='papel_picado'] .premio { background: var(--tinta2); color: #fff; border: 3px solid var(--texto); box-shadow: 5px 5px 0 var(--texto); }
+[data-estilo='papel_picado'] .premio strong { font-family: var(--cartel); font-weight: 400; font-stretch: 100%; }
+[data-estilo='papel_picado'] .qr { border: 3px solid var(--texto); box-shadow: 5px 5px 0 var(--tinta2); }
+[data-estilo='papel_picado'] .qr p { font-family: var(--letra); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
+
+/* ===== 5. Perforado: tarjeta de plástico, cada sello es un hoyo ========================= */
+[data-estilo='perforado'] {
+  --plastico:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.2), transparent 42%),
+    radial-gradient(120% 80% at 100% 100%, rgba(0, 0, 0, 0.22), transparent 60%),
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 8px),
+    var(--primario);
+  --chip: linear-gradient(90deg, transparent 30%, rgba(0, 0, 0, 0.22) 30% 33%, transparent 33% 67%, rgba(0, 0, 0, 0.22) 67% 70%, transparent 70%),
+          linear-gradient(transparent 46%, rgba(0, 0, 0, 0.22) 46% 54%, transparent 54%),
+          linear-gradient(135deg, #f3dc8c, #c9a24a 55%, #f0d98a);
+}
+[data-estilo='perforado'] body {
+  background-image: radial-gradient(color-mix(in srgb, var(--texto) 9%, transparent) 1px, transparent 1.4px);
+  background-size: 14px 14px;
+}
+[data-estilo='perforado'] .pub-tipo { margin: 0; font-size: 0.85rem; color: var(--suave); }
+/* Al entrar, la cabecera ES la tarjeta de plástico: chip, logo, nombre y hoyos. */
+[data-estilo='perforado'] .pub:not(.paso-tarjeta) .pub-cabecera {
+  position: relative; display: grid; grid-template-columns: 1fr; grid-template-rows: auto 1fr auto auto;
+  aspect-ratio: 1.586; margin: calc(22px + env(safe-area-inset-top)) 0 26px; padding: 20px 22px 18px;
+  border-radius: 22px; background: var(--plastico); color: var(--sobre-primario);
+  box-shadow: 0 22px 34px -18px color-mix(in srgb, var(--primario) 75%, #000), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+  rotate: -2deg;
+}
+[data-estilo='perforado'] .pub.con-idioma:not(.paso-tarjeta) .pub-cabecera { margin-top: calc(48px + env(safe-area-inset-top)); }
+[data-estilo='perforado'] .pub:not(.paso-tarjeta) .pub-cabecera > * { grid-column: 1; }
+[data-estilo='perforado'] .pub:not(.paso-tarjeta) .pub-cabecera img { grid-row: 1; width: 52px; height: 52px; border-radius: 14px; outline: 0; }
+[data-estilo='perforado'] .pub:not(.paso-tarjeta) .pub-cabecera h1 {
+  grid-row: 3; font-size: clamp(1.5rem, 7vw, 1.9rem); line-height: 1; font-weight: 800; font-stretch: 80%;
+  text-transform: uppercase; letter-spacing: 0.01em; text-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+}
+[data-estilo='perforado'] .pub:not(.paso-tarjeta) .pub-cabecera p {
+  grid-row: 4; margin-top: 6px; max-width: 26ch; color: inherit; opacity: 0.82; font-size: 0.88rem;
+}
+[data-estilo='perforado'] .pub:not(.paso-tarjeta) .pub-cabecera::before,
+[data-estilo='perforado'] .plastico::before {
+  content: ''; position: absolute; top: 24px; right: 22px; width: 46px; height: 34px; border-radius: 7px;
+  background: var(--chip); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+}
+/* Tres hoyos de adelanto en la esquina: así se va a ver al juntar sellos. */
+[data-estilo='perforado'] .pub:not(.paso-tarjeta) .pub-cabecera::after {
+  content: ''; position: absolute; right: 22px; bottom: 20px; width: 70px; height: 18px;
+  background: radial-gradient(circle 8px, var(--fondo) 92%, #0000) 0 50% / 26px 18px repeat-x;
+  filter: drop-shadow(0 -1px 0 rgba(0, 0, 0, 0.35));
+}
+/* Debajo, el formulario es el talón: línea punteada y unas tijeras. */
+[data-estilo='perforado'] .pub form { position: relative; padding-top: 26px; border-top: 2px dashed var(--linea); }
+[data-estilo='perforado'] .pub form::before {
+  content: '✂'; position: absolute; top: -15px; left: 8px; padding: 0 6px;
+  background: var(--fondo); color: var(--suave); font-size: 1.15rem;
+}
+[data-estilo='perforado'] .campo > span { font-size: 0.88rem; font-weight: 650; }
+[data-estilo='perforado'] .campo input {
+  border: 0; border-radius: 16px; background: #fff; color: #111;
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.16), inset 0 0 0 1px rgba(0, 0, 0, 0.06);
+}
+[data-estilo='perforado'] .campo input:focus {
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.16), 0 0 0 3px var(--primario);
+}
+/* Botón de plástico: brillo arriba, canto oscuro abajo. */
+[data-estilo='perforado'] .boton {
+  border-radius: 18px; font-stretch: 85%; font-weight: 800; letter-spacing: 0.02em; text-transform: uppercase;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), transparent 55%), var(--b);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.2), 0 12px 20px -12px color-mix(in srgb, var(--b) 80%, #000);
+}
+[data-estilo='perforado'] .boton:active:not(:disabled) {
+  transform: translateY(2px); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.2), 0 6px 12px -8px color-mix(in srgb, var(--b) 80%, #000);
+}
+[data-estilo='perforado'] .plastico {
+  display: block; position: relative; padding: 18px 18px 20px; margin-bottom: 4px; border-radius: 24px;
+  background: var(--plastico); color: var(--sobre-primario);
+  box-shadow: 0 14px 24px -10px color-mix(in srgb, var(--primario) 70%, #000);
+}
+[data-estilo='perforado'] .plastico::before { top: 20px; left: 22px; right: auto; }
+[data-estilo='perforado'] .cuenta { display: flex; align-items: baseline; justify-content: flex-end; gap: 6px; margin: 0 4px 16px; min-height: 36px; }
+[data-estilo='perforado'] .cuenta b { font-size: 2.4rem; line-height: 0.9; font-weight: 800; font-stretch: 75%; }
+[data-estilo='perforado'] .cuenta span { font-size: 0.85rem; opacity: 0.8; }
+[data-estilo='perforado'] .pub .sellos { gap: 12px; padding: 0 4px; color: inherit; }
+[data-estilo='perforado'] .pub .sellos .sello {
+  border: 2px solid color-mix(in srgb, var(--sobre-primario) 45%, transparent);
+  color: color-mix(in srgb, var(--sobre-primario) 70%, transparent); font-size: 0.85rem; font-weight: 600;
+}
+/* El hoyo deja ver el fondo de la página, con sombra adentro como si estuviera cortado. */
+[data-estilo='perforado'] .pub .sellos .sello.lleno {
+  border: 0; background: var(--fondo); font-size: 0; rotate: none;
+  box-shadow: inset 0 3px 5px rgba(0, 0, 0, 0.38);
+}
+[data-estilo='perforado'] .pub .sellos .sello.lleno img { display: none; }
+[data-estilo='perforado'] .pub .sellos .sello.lleno .marca { font-size: 0.78rem; }
+[data-estilo='perforado'] .pub .sellos .sello.hito:not(.lleno) { border-style: dashed; border-color: var(--sobre-primario); color: var(--sobre-primario); }
+[data-estilo='perforado'] .progreso { color: var(--tinta); }
+[data-estilo='perforado'] .recompensas li { border: 0; border-radius: 16px; padding: 8px 14px 8px 8px; box-shadow: inset 0 0 0 1px var(--linea); }
+[data-estilo='perforado'] .recompensas b { background: none; border: 2px dashed var(--primario); color: color-mix(in srgb, var(--primario) 70%, #111); }
+[data-estilo='perforado'] .recompensas small { font-family: var(--display); font-size: 0.8rem; font-weight: 650; }
+[data-estilo='perforado'] .recompensas li.disponible { background: #fff; border: 0; }
+[data-estilo='perforado'] .recompensas li.disponible b { border-style: solid; }
+[data-estilo='perforado'] .qr { border: 0; border-radius: 22px; background: #fff; }
+
+/* ===== 6. Neón: letrero luminoso sobre una pared oscura ================================= */
+[data-estilo='neon'] {
+  --luz: color-mix(in srgb, var(--primario) 55%, #fff);
+  --brillo: 0 0 8px var(--primario), inset 0 0 8px var(--primario);
+  --rosa: #ff4f8b;
+}
+/* Pared de ladrillo apenas visible y la luz del letrero derramada arriba. */
+[data-estilo='neon'] body {
+  background-image:
+    radial-gradient(90% 340px at 50% 0, color-mix(in srgb, var(--primario) 26%, transparent), transparent),
+    url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='64' height='32'><path d='M0 .5H64M0 16.5H64M32 0V16M.5 16V32M63.5 16V32' stroke='white' stroke-opacity='.05'/></svg>");
+}
+[data-estilo='neon'] .pub-cabecera { padding-bottom: 18px; margin-bottom: 8px; }
+[data-estilo='neon'] .pub-cabecera img {
+  width: 76px; height: 76px; border-radius: 50%; rotate: none;
+  box-shadow: 0 0 0 2px var(--luz), 0 0 16px var(--primario);
+}
+[data-estilo='neon'] .pub-cabecera h1 {
+  font-family: 'Tilt Neon', var(--display); font-weight: 400; font-stretch: 100%; text-transform: none;
+  font-size: clamp(2.1rem, 10vw, 2.8rem); line-height: 1; color: #fff;
+  text-shadow: 0 0 4px var(--luz), 0 0 12px var(--primario), 0 0 28px var(--primario);
+  animation: encender 1.6s steps(1) both;
+}
+/* El letrero se prende al abrir: parpadea dos veces y se queda. */
+@keyframes encender {
+  0% { opacity: 0.15; } 12% { opacity: 1; } 18% { opacity: 0.25; } 26% { opacity: 1; } 31% { opacity: 0.5; } 36%, 100% { opacity: 1; }
+}
+[data-estilo='neon'] .pub-cabecera p { font-family: var(--display); font-weight: 500; font-size: 1rem; color: var(--suave); }
+[data-estilo='neon'] .pub-tipo {
+  display: inline-block; margin-top: 12px; padding: 3px 10px; border: 1.5px solid var(--rosa); border-radius: 6px;
+  font-size: 0.72rem; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: #ff8aa3;
+  text-shadow: 0 0 6px #ff2a55; box-shadow: 0 0 8px #ff2a5580, inset 0 0 6px #ff2a5550;
+}
+/* Letrerito «Abierto» colgado arriba del formulario («Cerrado» si el programa está pausado). */
+[data-estilo='neon'] .pub:not(.paso-tarjeta) .adorno {
+  display: block; width: fit-content; margin: 4px auto 22px; padding: 4px 18px 6px; rotate: -4deg;
+  border: 2px solid var(--rosa); border-radius: 12px;
+  box-shadow: 0 0 10px #ff2a5599, inset 0 0 10px #ff2a5566;
+  font-family: 'Tilt Neon', var(--display); font-size: 1.5rem; line-height: 1; color: #ffd0dc;
+  text-shadow: 0 0 4px #ff8aa3, 0 0 12px #ff2a55;
+  animation: zumbar 5s ease-in-out infinite;
+}
+[data-estilo='neon'] .adorno span { display: none; }
+[data-estilo='neon'] .adorno::before { content: 'Abierto'; }
+[data-estilo='neon']:lang(en) .adorno::before { content: 'Open'; }
+[data-estilo='neon'] .pub.inactivo .adorno { opacity: 0.45; animation: none; }
+[data-estilo='neon'] .pub.inactivo .adorno::before { content: 'Cerrado'; }
+[data-estilo='neon']:lang(en) .pub.inactivo .adorno::before { content: 'Closed'; }
+@keyframes zumbar { 0%, 100% { opacity: 1; } 47% { opacity: 1; } 48% { opacity: 0.55; } 49% { opacity: 1; } }
+/* El formulario va dentro de un tubo de neón. */
+[data-estilo='neon'] .pub form {
+  padding: 24px 20px 16px; border-radius: 24px;
+  border: 2px solid var(--luz); background: rgba(10, 8, 14, 0.55);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--primario) 60%, transparent), inset 0 0 14px color-mix(in srgb, var(--primario) 35%, transparent);
+}
+[data-estilo='neon'] .pub h2 {
+  font-family: 'Tilt Neon', var(--display); font-weight: 400; font-size: 1.9rem; color: #fff;
+  text-shadow: 0 0 4px var(--luz), 0 0 14px var(--primario);
+}
+[data-estilo='neon'] .campo > span { font-weight: 600; color: var(--luz); }
+[data-estilo='neon'] .campo input {
+  border: 1.5px solid rgba(255, 255, 255, 0.22); border-radius: 14px; box-shadow: none;
+  background: rgba(255, 255, 255, 0.05); color: #fff;
+}
+[data-estilo='neon'] .campo input::placeholder { color: rgba(255, 255, 255, 0.3); }
+[data-estilo='neon'] .campo input:focus { border-color: var(--luz); box-shadow: var(--brillo); }
+[data-estilo='neon'] .check input { accent-color: var(--luz); }
+[data-estilo='neon'] .check a { color: var(--luz); }
+[data-estilo='neon'] .boton {
+  background: color-mix(in srgb, var(--primario) 28%, transparent); color: #fff;
+  border: 2px solid var(--luz); box-shadow: var(--brillo);
+  font-stretch: 100%; font-weight: 700; letter-spacing: 0.04em; text-shadow: 0 0 8px var(--luz);
+}
+[data-estilo='neon'] .boton:active:not(:disabled) { transform: scale(0.98); box-shadow: 0 0 18px var(--primario), inset 0 0 14px var(--primario); }
+[data-estilo='neon'] .boton:disabled { opacity: 0.35; box-shadow: none; }
+[data-estilo='neon'] .saludo { font-family: var(--display); font-weight: 500; font-size: 1.05rem; rotate: none; color: var(--suave); }
+[data-estilo='neon'] .saludo strong { color: var(--luz); }
+[data-estilo='neon'] .pub .sellos {
+  -webkit-mask: none; mask: none; outline: 0; background: rgba(10, 8, 14, 0.55); color: inherit;
+  border: 1.5px solid color-mix(in srgb, var(--luz) 50%, transparent);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--primario) 35%, transparent);
+}
+[data-estilo='neon'] .pub .sellos .sello { border: 1.5px solid rgba(255, 255, 255, 0.16); color: rgba(255, 255, 255, 0.4); font-weight: 600; font-size: 0.85rem; }
+[data-estilo='neon'] .pub .sellos .sello.lleno {
+  border: 2px solid var(--luz); background: color-mix(in srgb, var(--primario) 22%, transparent);
+  color: #fff; font-size: 1.3rem; rotate: none; box-shadow: var(--brillo);
+}
+[data-estilo='neon'] .pub .sellos .sello.hito:not(.lleno) { border-color: var(--luz); color: var(--luz); }
+[data-estilo='neon'] .sellos .marca { background: #1a1a1a; box-shadow: 0 0 6px var(--primario); }
+[data-estilo='neon'] .progreso { font-family: var(--display); font-weight: 650; font-size: 1.05rem; color: #fff; }
+[data-estilo='neon'] .recompensas li { background: rgba(255, 255, 255, 0.06); border: 0; color: #eee; }
+[data-estilo='neon'] .recompensas b { background: none; color: var(--luz); box-shadow: inset 0 0 0 1.5px var(--luz); }
+[data-estilo='neon'] .recompensas small { font-family: var(--display); font-size: 0.8rem; font-weight: 650; color: var(--luz); }
+[data-estilo='neon'] .recompensas li.disponible {
+  background: color-mix(in srgb, var(--primario) 16%, transparent); outline: 1.5px solid var(--luz);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--primario) 50%, transparent);
+}
+[data-estilo='neon'] .recompensas li.disponible b { background: var(--luz); color: #111; }
+[data-estilo='neon'] .doble-sello {
+  font-family: var(--display); font-weight: 650; font-size: 0.92rem; rotate: none;
+  background: none; color: var(--luz); border: 1.5px solid var(--luz);
+}
+[data-estilo='neon'] .doble-sello.hoy { background: none; color: #fff; box-shadow: var(--brillo); }
+[data-estilo='neon'] .premio {
+  background: color-mix(in srgb, var(--primario) 20%, transparent); color: #fff; rotate: none;
+  border: 2px solid var(--luz); box-shadow: var(--brillo);
+}
+[data-estilo='neon'] .qr { border: 0; box-shadow: 0 0 0 2px var(--luz), 0 0 18px var(--primario); }
+[data-estilo='neon'] .qr p { font-family: var(--display); font-weight: 500; font-size: 0.9rem; color: #444; }
+[data-estilo='neon'] .aviso.info { color: #111; }
+[data-estilo='neon'] .enlace { color: var(--suave); }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-estilo='papel_picado'] .adorno span,
+  [data-estilo='neon'] .pub-cabecera h1,
+  [data-estilo='neon'] .adorno,
+  .vitrina .sellos .sello.lleno { animation: none; }
+}

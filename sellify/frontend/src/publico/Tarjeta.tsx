@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import QRCode from 'qrcode'
 import type { DobleSello, TarjetaCliente } from '../api'
 import { diasDobleSello } from '../dias'
+import { nombrePremio, useIdioma, useTextos } from './idioma'
 import { useTarjetaEnVivo } from './useTarjetaEnVivo'
 
 /** Sello lleno: la imagen del negocio (Pro) o su emoji; ★ si no tiene ninguno. */
@@ -15,8 +16,12 @@ export function Tarjeta(p: {
   sello: SelloNegocio
   dobleSello: DobleSello | null
   onSalir: () => void
+  enVivo?: boolean
 }) {
-  const t = useTarjetaEnVivo(p.inicial, p.onSalir)
+  const t = useTarjetaEnVivo(p.inicial, p.onSalir, p.enVivo ?? true)
+  const tx = useTextos()
+  const idioma = useIdioma()
+  const premio = (r: (typeof t.recompensas)[number]) => nombrePremio(r, idioma)
   const [qr, setQr] = useState('')
   const anteriores = useRef(t.sellos)
   const [nuevo, setNuevo] = useState<number | null>(null)
@@ -46,24 +51,33 @@ export function Tarjeta(p: {
   const varios = t.recompensas.length > 1
 
   return (
-    <section>
-      <p className="saludo">Hola, <strong>{t.nombre}</strong></p>
+    <section className="tarjeta">
+      <p className="saludo">{tx.holaNombre}<strong>{t.nombre}</strong></p>
 
       {disponibles.length > 0 && (
         <div className="premio" role="status">
-          <strong>
-            🎉 ¡Ganaste {disponibles.map((r) => r.premio).join(' y ')}!
-          </strong>
-          Muestra tu código en caja para {disponibles.length > 1 ? 'canjearlos' : 'canjearlo'}.
+          <strong>{tx.ganaste(disponibles.map(premio))}</strong>
+          {tx.muestraParaCanjear(disponibles.length > 1)}
         </div>
       )}
 
-      <div className="sellos" aria-label={`${t.sellos} de ${t.meta_sellos} sellos`}>
+      {/* .carton y .plastico no se ven en el estilo clásico (display: contents); los usan
+          Retro (cartón perforado) y Perforado (tarjeta de plástico). */}
+      <div className="carton">
+      <div className="plastico">
+      <p className="cuenta" aria-hidden>
+        <b>{t.sellos}</b> <span>{tx.deSellos(t.meta_sellos)}</span>
+      </p>
+      <div className="barra" aria-hidden>
+        <i style={{ width: `${Math.min(100, (100 * t.sellos) / t.meta_sellos)}%` }} />
+      </div>
+      <div className="sellos" aria-label={tx.sellosDe(t.sellos, t.meta_sellos)}>
         {Array.from({ length: t.meta_sellos }, (_, i) => {
           const r = varios ? porSello.get(i + 1) : undefined
           return (
             <div
-              key={i} aria-hidden title={r ? r.premio : undefined}
+              key={i} aria-hidden title={r ? premio(r) : undefined}
+              style={{ '--i': i } as CSSProperties}
               className={`sello${i < llenos ? ' lleno' : ''}${i === nuevo ? ' nuevo' : ''}${r ? ' hito' : ''}`}
             >
               {i < llenos ? (p.sello.imagen ? <img src={p.sello.imagen} alt="" /> : p.sello.emoji) : i + 1}
@@ -72,18 +86,19 @@ export function Tarjeta(p: {
           )
         })}
       </div>
+      </div>
 
       <p className="progreso" aria-live="polite">
         {siguiente
-          ? `Te ${faltan === 1 ? 'falta 1 sello' : `faltan ${faltan} sellos`} para ${siguiente.premio}`
+          ? tx.faltan(faltan, premio(siguiente))
           : t.sellos > t.meta_sellos
-            ? `Llevas ${t.sellos} sellos: al canjear te quedan ${t.sellos - t.meta_sellos}.`
-            : 'Tarjeta completa'}
+            ? tx.teQuedan(t.sellos, t.sellos - t.meta_sellos)
+            : tx.completa}
       </p>
 
       {p.dobleSello && (
         <p className={`doble-sello${p.dobleSello.hoy ? ' hoy' : ''}`}>
-          {p.dobleSello.hoy ? '¡Hoy tus sellos valen doble!' : `${diasDobleSello(p.dobleSello.dias)}, doble sello`}
+          {p.dobleSello.hoy ? tx.dobleHoy : tx.dobleDias(diasDobleSello(p.dobleSello.dias, idioma))}
         </p>
       )}
 
@@ -92,20 +107,21 @@ export function Tarjeta(p: {
           {t.recompensas.map((r) => (
             <li key={r.sellos} className={r.canjeado ? 'canjeado' : r.disponible ? 'disponible' : ''}>
               <b>{r.sellos}</b>
-              <span>{r.premio}</span>
-              <small>{r.canjeado ? 'Canjeado' : r.disponible ? '¡Listo!' : ''}</small>
+              <span>{premio(r)}</span>
+              <small>{r.canjeado ? tx.canjeado : r.disponible ? tx.listo : ''}</small>
             </li>
           ))}
         </ul>
       )}
+      </div>
 
       <div className="qr">
         <div dangerouslySetInnerHTML={{ __html: qr }} />
-        <p>Muestra este código en caja para recibir tu sello</p>
+        <p>{tx.muestraCodigo}</p>
       </div>
 
       <p style={{ textAlign: 'center', marginTop: 16 }}>
-        <button className="enlace" onClick={p.onSalir}>Salir de este celular</button>
+        <button className="enlace" onClick={p.onSalir}>{tx.salir}</button>
       </p>
     </section>
   )

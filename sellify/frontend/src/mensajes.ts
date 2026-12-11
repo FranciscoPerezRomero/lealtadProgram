@@ -1,12 +1,36 @@
 import { ErrorApi } from './api'
 
-const hora = (iso: unknown) =>
+const hora = (iso: unknown, idioma: 'es' | 'en' = 'es') =>
   typeof iso === 'string'
-    ? new Date(iso).toLocaleTimeString('es-MX', { hour: 'numeric', minute: '2-digit' })
-    : 'más tarde'
+    ? new Date(iso).toLocaleTimeString(idioma === 'en' ? 'en-US' : 'es-MX', { hour: 'numeric', minute: '2-digit' })
+    : idioma === 'en' ? 'later' : 'más tarde'
+
+/** Errores que puede ver el cliente en su tarjeta, en inglés (tarjeta bilingüe, Pro). */
+function enIngles(e: ErrorApi): string {
+  const d = e.datos
+  switch (e.codigo) {
+    case 'sin_conexion': return 'No connection. Check your internet and try again.'
+    case 'telefono_invalido': return 'Enter a 10-digit number.'
+    case 'privacidad_requerida': return 'Please accept the privacy notice to continue.'
+    case 'ya_registrado': return 'This number is already registered. Log in with your PIN.'
+    case 'no_registrado': return 'This number is not registered.'
+    case 'pin_incorrecto': {
+      const n = Number(d.intentos_restantes)
+      return `Wrong PIN. ${n} ${n === 1 ? 'try' : 'tries'} left.`
+    }
+    case 'pin_bloqueado': return `Too many tries. Try again at ${hora(d.hasta, 'en')} or ask at the counter.`
+    case 'negocio_inactivo': return 'This program is paused for now. Your stamps are kept.'
+    case 'negocio_no_encontrado': return 'This business does not exist.'
+    case 'pin_igual': return 'Choose a PIN different from the one you were given.'
+    case 'demasiados_intentos': return 'Too many tries in a row. Wait a minute.'
+    case 'datos_invalidos': return 'Check your details and try again.'
+    default: return 'Something went wrong. Please try again.'
+  }
+}
 
 /** Traduce un error de la API a un mensaje para la persona. */
-export function mensaje(e: unknown): string {
+export function mensaje(e: unknown, idioma: 'es' | 'en' = 'es'): string {
+  if (idioma === 'en') return e instanceof ErrorApi ? enIngles(e) : 'Something went wrong. Please try again.'
   if (!(e instanceof ErrorApi)) return 'Algo salió mal. Intenta de nuevo.'
   const d = e.datos
   switch (e.codigo) {

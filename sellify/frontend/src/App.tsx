@@ -5,10 +5,12 @@ const Publico = lazy(() => import('./publico/Publico'))
 const Panel = lazy(() => import('./panel/Panel'))
 const Landing = lazy(() => import('./landing/Landing'))
 const Privacidad = lazy(() => import('./publico/Privacidad'))
+const Muestra = lazy(() => import('./publico/Muestra'))
 
 
 function Pagina() {
-  if (!esNegocio) return <Landing />
+  // /muestra: los estilos de tarjeta con negocios de ejemplo, dentro del celular de la landing.
+  if (!esNegocio) return location.pathname.startsWith('/muestra') ? <Muestra /> : <Landing />
   const ruta = location.pathname
   if (ruta.startsWith('/panel')) return <Panel />
   if (ruta.startsWith('/privacidad')) return <Privacidad />

@@ -1,6 +1,9 @@
 """Recompensas escalonadas: premios intermedios + la meta, en una sola tarjeta.
 
-Ejemplo: [{"sellos": 2, "premio": "1 sticker"}, {"sellos": 10, "premio": "1 refresco"}]
+Ejemplo: [{"sellos": 2, "premio": "1 sticker"}, {"sellos": 10, "premio": "1 refresco", "premio_en": "1 soda"}]
+
+- `premio_en` (opcional) es el premio en inglés, para la tarjeta bilingüe (Pro). Si falta, la tarjeta
+  en inglés muestra el premio en español.
 
 - La ÚLTIMA recompensa es la meta: se guarda en `Negocio.meta_sellos` y `Negocio.premio`
   (las columnas de siempre). Las anteriores van en `Negocio.premios_intermedios`.
@@ -34,7 +37,13 @@ def validar(lista: list[dict[str, Any]]) -> list[dict[str, Any]]:
             raise ValueError(f"premio debe tener de 1 a {MAX_PREMIO} caracteres")
         if limpia and sellos <= limpia[-1]["sellos"]:
             raise ValueError("los sellos deben ser estrictamente crecientes")
-        limpia.append({"sellos": sellos, "premio": premio.strip()})
+        en = r.get("premio_en")
+        if en is not None and (not isinstance(en, str) or len(en.strip()) > MAX_PREMIO):
+            raise ValueError(f"premio_en debe tener hasta {MAX_PREMIO} caracteres")
+        item = {"sellos": sellos, "premio": premio.strip()}
+        if en and en.strip():
+            item["premio_en"] = en.strip()
+        limpia.append(item)
     return limpia
 
 
@@ -44,7 +53,13 @@ def lista(n: Negocio, *, guardadas: bool = False) -> list[dict[str, Any]]:
     guardadas=True devuelve también los premios intermedios que el plan no incluye (para la API de admin).
     """
     intermedios = n.premios_intermedios or [] if guardadas or planes.tiene(n, "premios_intermedios") else []
-    return [*intermedios, {"sellos": n.meta_sellos, "premio": n.premio}]
+    meta = {"sellos": n.meta_sellos, "premio": n.premio}
+    if n.premio_en:
+        meta["premio_en"] = n.premio_en
+    todas = [*intermedios, meta]
+    if not guardadas and not planes.ingles(n):  # la tarjeta solo recibe el inglés si lo usa
+        todas = [{k: v for k, v in r.items() if k != "premio_en"} for r in todas]
+    return todas
 
 
 def aplicar(n: Negocio, recompensas: list[dict[str, Any]]) -> None:
@@ -53,6 +68,7 @@ def aplicar(n: Negocio, recompensas: list[dict[str, Any]]) -> None:
     n.premios_intermedios = intermedios
     n.meta_sellos = meta["sellos"]
     n.premio = meta["premio"]
+    n.premio_en = meta.get("premio_en")
 
 
 def intermedio(n: Negocio, sellos: int) -> dict[str, Any] | None:

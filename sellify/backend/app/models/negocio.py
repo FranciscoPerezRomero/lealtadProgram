@@ -29,6 +29,9 @@ class Negocio(Base):
     pagado_hasta: Mapped[date | None] = mapped_column(Date)
     meta_sellos: Mapped[int] = mapped_column(Integer, server_default="10")
     premio: Mapped[str] = mapped_column(Text)  # premio de la meta (la última recompensa)
+    premio_en: Mapped[str | None] = mapped_column(Text)  # el mismo premio en inglés (opcional)
+    # Tarjeta en español e inglés (Pro): el cliente ve la de su celular y puede cambiarla.
+    ingles: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     # Premios antes de la meta: [{"sellos": 2, "premio": "1 sticker"}], ordenados y < meta_sellos.
     # Se validan en app/services/recompensas.py.
     premios_intermedios: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, server_default=text("'[]'::jsonb"))

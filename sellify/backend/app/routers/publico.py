@@ -97,6 +97,7 @@ async def tema(negocio: NegocioDep) -> dict[str, Any]:
         "premio": negocio.premio,
         "recompensas": recompensas.lista(negocio),
         "doble_sello": planes.doble_sello(negocio),  # {"dias": [2], "hoy": true} o null
+        "ingles": planes.ingles(negocio),  # la tarjeta ofrece el botón ES / EN
         "activo": negocio.activo,
         "es_demo": negocio.es_demo,
     }

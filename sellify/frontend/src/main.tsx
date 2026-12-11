@@ -3,7 +3,13 @@ import { createRoot } from 'react-dom/client'
 import App from './App'
 import { esNegocio } from './sitio'
 import './fuentes.css'
-import '@fontsource/caveat/latin-600.css'
+import '@fontsource/shantell-sans/latin-600.css'
+// Fuentes de los estilos de tarjeta: el navegador solo descarga las que el estilo usa.
+import '@fontsource/courier-prime/latin-400.css'
+import '@fontsource/courier-prime/latin-700.css'
+import '@fontsource/zilla-slab/latin-700.css'
+import '@fontsource/tilt-neon/latin-400.css'
+import '@fontsource/rammetto-one/latin-400.css'
 import './estilos.css'
 
 if (esNegocio) {
